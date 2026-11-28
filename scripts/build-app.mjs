@@ -7,5 +7,6 @@ if(!html.includes(CDN))throw new Error('three.js CDN import not found in index.h
 mkdirSync('www/vendor',{recursive:true});
 writeFileSync('www/index.html',html.replace(CDN,'./vendor/three.module.js'));
 copyFileSync('node_modules/three/build/three.module.js','www/vendor/three.module.js');
-for(const f of ['privacy.html'])if(existsSync(f))copyFileSync(f,'www/'+f);
+mkdirSync('www/icons',{recursive:true});
+for(const f of ['privacy.html','logo-512.jpg','icons/favicon-32.png','icons/icon-192.png','icons/apple-touch-icon.png'])if(existsSync(f))copyFileSync(f,'www/'+f);
 console.log('www/ built: index.html + vendor/three.module.js');
