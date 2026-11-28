@@ -1098,6 +1098,10 @@ function updateAir(dt){const P=plane.position;
     else{if(!u.wp||a.position.distanceTo(u.wp)<300){const an=Math.random()*Math.PI*2,r=500+Math.random()*1500;
         u.wp=new V(P.x+Math.cos(an)*r,0,P.z+Math.sin(an)*r);u.wp.y=H(u.wp.x,u.wp.z)+(ty.zep?600:ty.heli?80:350+Math.random()*500)}
       des=u.wp.clone().sub(a.position).normalize()}
+    if(!ty.zep&&!dead){const r=a.position.clone().sub(P),vr=u.v.clone().sub(vel),vv=vr.lengthSq();   // don't fly into the player: if the closest
+      if(vv>1){const tc=-r.dot(vr)/vv,look=mode===3?4:2.5,miss=mode===3?120:70;                        // approach in the next few seconds is too
+        if(tc>0&&tc<look){const cl=r.addScaledVector(vr,tc),cd=cl.length();                            // close, veer off to the side it's already on
+          if(cd<miss){if(cd<1)cl.crossVectors(dir,new V(0,1,0));cl.normalize();des.lerp(cl,Math.min(1,(1-cd/miss)*1.6*(1-tc/look*.5))).normalize()}}}}
     let gmax=H(a.position.x,a.position.z);for(const s_ of [1,2,3,4,6]){const q=a.position.clone().addScaledVector(dir,ty.spd*s_);gmax=Math.max(gmax,H(q.x,q.z))}
     const clear=a.position.y-gmax;   // height above the highest ground from here to 6 s ahead
     if(ty.heli)des.y=0;   // helicopters steer flat; their height is handled below
