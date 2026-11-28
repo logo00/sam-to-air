@@ -1215,18 +1215,18 @@ function updateLaser(dt,on){
 // ---- Ads (App Store version only). Inside the iOS app the AdMob plugin exists; on the website it doesn't, so the
 // website never shows ads. After a run ends you may watch a rewarded ad to carry on (once per run: back in the air
 // with your score and rank; the UFO gets 30 more seconds); and after every ADS_EVERY finished runs, a full-screen ad
-// plays when you close the leaderboard. Never during flight. Apple's tracking prompt is asked once; if it's declined
-// (or not answered) ads are non-personalised. AD_IDS are the game's own AdMob units. While AD_TESTING is true the plugin shows test ads whatever the IDs; set it false for the
+// plays when you close the leaderboard. Never during flight. The game appeals to children, so every player is treated as a
+// child: no tracking (Apple's tracking prompt is never shown), ads are tagged child-directed (COPPA) and under the age of
+// consent (GDPR), are never personalised, and are limited to content rated G (general audiences). AD_IDS are the game's own AdMob units. While AD_TESTING is true the plugin shows test ads whatever the IDs; set it false for the
 // App Store build (see APPSTORE.md). Never tap real ads on your own device: AdMob can suspend the account for it.
 const AD_TESTING=true,AD_IDS={rewarded:'ca-app-pub-6175761832761721/7738836206',interstitial:'ca-app-pub-6175761832761721/6267786520'},ADS_EVERY=3;
 const AdMob=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()?window.Capacitor.Plugins.AdMob:null;
-let adsReady=false,adNpa=true,rewardReady=false,interReady=false,runsSinceAd=0,runContinued=false;
+let adsReady=false,rewardReady=false,interReady=false,runsSinceAd=0,runContinued=false;
 async function adsInit(){if(!AdMob)return;
-  try{let st=(await AdMob.trackingAuthorizationStatus()).status;if(st==='notDetermined'){await AdMob.requestTrackingAuthorization();st=(await AdMob.trackingAuthorizationStatus()).status}adNpa=st!=='authorized'}catch(e){}
-  try{const ci=await AdMob.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')await AdMob.showConsentForm()}catch(e){}   // GDPR consent where required
-  try{await AdMob.initialize({initializeForTesting:AD_TESTING});adsReady=true;loadRewarded();loadInter()}catch(e){}}
-async function loadRewarded(){if(!adsReady)return;try{await AdMob.prepareRewardVideoAd({adId:AD_IDS.rewarded,isTesting:AD_TESTING,npa:adNpa});rewardReady=true}catch(e){rewardReady=false;setTimeout(loadRewarded,30000)}}
-async function loadInter(){if(!adsReady)return;try{await AdMob.prepareInterstitial({adId:AD_IDS.interstitial,isTesting:AD_TESTING,npa:adNpa});interReady=true}catch(e){interReady=false;setTimeout(loadInter,30000)}}
+  try{const ci=await AdMob.requestConsentInfo({tagForUnderAgeOfConsent:true});if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')await AdMob.showConsentForm()}catch(e){}   // Europe: Google's consent step, for under-age users
+  try{await AdMob.initialize({initializeForTesting:AD_TESTING,tagForChildDirectedTreatment:true,tagForUnderAgeOfConsent:true,maxAdContentRating:'General'});adsReady=true;loadRewarded();loadInter()}catch(e){}}
+async function loadRewarded(){if(!adsReady)return;try{await AdMob.prepareRewardVideoAd({adId:AD_IDS.rewarded,isTesting:AD_TESTING,npa:true});rewardReady=true}catch(e){rewardReady=false;setTimeout(loadRewarded,30000)}}
+async function loadInter(){if(!adsReady)return;try{await AdMob.prepareInterstitial({adId:AD_IDS.interstitial,isTesting:AD_TESTING,npa:true});interReady=true}catch(e){interReady=false;setTimeout(loadInter,30000)}}
 // Show an ad and wait until it's closed (game sound paused meanwhile). Rewarded: resolves true if the reward was earned.
 function playAd(kind){return new Promise(async done=>{const hs=[];let got=false,fin=false;
   const end=()=>{if(fin)return;fin=true;hs.forEach(h=>h.remove&&h.remove());if(AC&&!paused)AC.resume().catch(()=>{});if(kind=='rewarded'){rewardReady=false;loadRewarded()}else{interReady=false;loadInter()}done(got)};

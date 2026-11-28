@@ -12,7 +12,7 @@ The game is ready to be packaged as an iPhone and iPad app. This guide covers ev
 - **Ads:** these appear in the app only; the website stays ad-free.
   - **Continue offer:** after a crash, "CONTINUE?" offers a rewarded ad that puts you back in the air with your score and rank. For the UFO, it gives 30 more seconds. It's offered once per run.
   - **Full-screen ads:** a full-screen ad plays after every third finished run, when you close the leaderboard. Ads never appear during flight.
-  - **Tracking:** iOS asks the tracking question once. If players say no, ads are non-personalised. Europeans also get Google's consent form where it's required.
+  - **Child-safe ads:** many players will be under 13, so every player is treated as a child. The app never tracks and never shows Apple's tracking prompt, ads are never personalised, every ad request is tagged child-directed (COPPA) and under the age of consent (GDPR), and only G-rated ads are allowed. Europeans may get Google's consent step where it's required.
   - **Test ads for now:** the game currently uses Google's test ads, which pay nothing (see step 2).
 - **App icon and launch screen:** both use the "Sam to Air" badge. The icon is also saved as `appstore/icon-1024.png`.
 - **Screenshots:** in `appstore/screenshots/`, at the sizes Apple requires. There are three for iPhone 6.9" (2868 × 1320) and three for iPad 13" (2752 × 2064).
@@ -39,9 +39,13 @@ The game is ready to be packaged as an iPhone and iPad app. This guide covers ev
 
    I'll put them in `index.html` (`AD_IDS`) and in `ios/App/App/Info.plist` (`GADApplicationIdentifier`). `AD_TESTING` stays true (test ads) for TestFlight and is switched off for the build you submit.
 
-   **Done:** App ID `ca-app-pub-6175761832761721~7878757808`, rewarded unit `ca-app-pub-6175761832761721/7738836206` and interstitial unit `ca-app-pub-6175761832761721/6267786520` are in. Still to do here: the GDPR message (step 5).
+   **Done:** App ID `ca-app-pub-6175761832761721~7878757808`, rewarded unit `ca-app-pub-6175761832761721/7738836206` and interstitial unit `ca-app-pub-6175761832761721/6267786520` are in. Still to do here: the GDPR message (step 5) and the child-safe settings (step 6).
 5. Under **Privacy & messaging**, create a **European regulations (GDPR)** message for the app. This is the consent form the game shows in Europe.
-6. **Optional, but it helps earnings:** an `app-ads.txt` file. It has to sit at the root of the website you list as the developer site. For a GitHub Pages user site, that means creating a repo named `logo00.github.io` containing `app-ads.txt`. I can do this once you've decided on the developer website.
+6. **Child-safe settings** (because many players are under 13):
+   - Go to **Blocking controls → Content rating** and set the maximum ad content rating to **G**. The game also asks for G in its code; this makes AdMob enforce it too.
+   - Under **Blocking controls → Sensitive categories**, block everything there that isn't suitable for children (for example dating, gambling, and alcohol if it's listed).
+   - If the app's settings in AdMob (**Apps → Sam to Air → App settings**) show a child-directed or "designed for families" option, turn it on. The game already tags every request, so this is only a backup.
+7. **Optional, but it helps earnings:** an `app-ads.txt` file. It has to sit at the root of the website you list as the developer site. For a GitHub Pages user site, that means creating a repo named `logo00.github.io` containing `app-ads.txt`. I can do this once you've decided on the developer website.
 
 ## 3. Create the app in App Store Connect (you)
 
@@ -109,7 +113,7 @@ Classic public-domain military marches on the menu, beeped out like an old PC sp
 - **Violence:** military combat in a cartoon or low-poly style. "Frequent/Intense Cartoon or Fantasy Violence" gives **12+**, and "Infrequent/Mild" gives 9+.
 - **Advertising:** yes.
 - **User-generated content:** only 3-letter initials, which other players see on the leaderboards and in co-op. Offensive initials are refused at entry and shown as ??? if they get onto the board some other way. There's no chat or messaging.
-- It is not "Made for Kids".
+- **Don't choose the Kids category**, and don't mark the app "Made for Kids". Apple's Kids category bans most third-party ads, AdMob included, so the app would be rejected. The game is listed as a normal game that is safe for children: no tracking, child-directed ads, no chat, and only filtered 3-letter initials. That's what COPPA asks of a game that appeals to children.
 
 **Screenshots:** upload `appstore/screenshots/iphone-*.png` for the 6.9" iPhone size and `appstore/screenshots/ipad-*.png` for the 13" iPad size.
 
@@ -117,10 +121,12 @@ Classic public-domain military marches on the menu, beeped out like an old PC sp
 
 | Data type | Used for | Linked to the user? | Used for tracking? |
 |---|---|---|---|
-| Identifiers → Device ID | Third-party advertising | No | **Yes** |
-| Usage Data → Advertising Data | Third-party advertising, Analytics | No | **Yes** |
-| Usage Data → Product Interaction | Third-party advertising, Analytics | No | **Yes** |
-| Location → Coarse Location | Third-party advertising | No | **Yes** |
+| Identifiers → Device ID | Third-party advertising | No | No |
+| Usage Data → Advertising Data | Third-party advertising, Analytics | No | No |
+| Usage Data → Product Interaction | Third-party advertising, Analytics | No | No |
+| Location → Coarse Location | Third-party advertising | No | No |
+
+"Used for tracking" is **No** for everything: the app never asks to track, and Google doesn't use the advertising identifier for child-directed requests. The Device ID Google collects here is the per-app vendor ID, which isn't linked across apps.
 | Diagnostics → Crash Data, Performance Data | App Functionality, Analytics | No | No |
 | User Content → Other User Content (leaderboard initials and scores) | App Functionality | No | No |
 
@@ -141,7 +147,7 @@ If you have a Mac, you can do this instead: run `npm install`, then `npm run ios
 1. Install **TestFlight** on your iPhone or iPad, add yourself as an internal tester, and play the build. While `AD_TESTING` is still true, ads show a "Test Ad" label.
 2. When the real AdMob IDs are in (step 2), make a fresh build.
 3. In App Store Connect, select that build under the version, answer **Export compliance**: the game uses no non-exempt encryption, and this is already declared in the app. Then click **Submit for Review**.
-4. **Notes for the reviewer:** "No login needed. At launch the game asks for 3-letter initials (press OK to accept the suggestion), and goes online for co-op if there's internet; it plays fine offline. Ads: an optional rewarded ad to continue after a crash, and an interstitial after every third run. The tracking prompt is shown at launch."
+4. **Notes for the reviewer:** "No login needed. At launch the game asks for 3-letter initials (press OK to accept the suggestion), and goes online for co-op if there's internet; it plays fine offline. Ads: an optional rewarded ad to continue after a crash, and an interstitial after every third run. The app never tracks and never shows the tracking prompt: many players are children, so all ad requests are child-directed (COPPA), non-personalised and limited to G-rated ads."
 
 Review usually takes 1–3 days. If Apple asks questions or rejects the app, paste their message into the chat and I'll handle the fixes.
 
