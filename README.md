@@ -31,7 +31,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
   - **Easy:** like Hard (SAMs, AA guns, enemy fighters shooting, hull damage, flares) with Fun mode's reloads, but gentle: at most 3 enemy fighters and 1 helicopter, only one of which hunts you at a time (the rest patrol unless you hit them); enemies fire half as often, only within 400 m, in short bursts and with sloppy aim; and hits do a quarter of the damage. A missile hit takes 50% of your hull instead of killing you outright.
   - **Hard:** SAM sites, AA guns, hull damage and flares.
   - **Expert:** Hard plus real ammunition loads, which trickle back while you aren't firing and refill at golden hoops, and only 6 flares (one back every 30 s). You also need fuel: a full tank lasts about 3 minutes at full throttle (longer at lower power); golden hoops refill it, and with an empty tank the engine dies.
-- Keyboard controls on desktop and twin thumb-pad touch controls on phones and tablets.
+- Keyboard controls on desktop and twin thumb-pad touch controls on phones and tablets. Phones and tablets can also steer by tilting (Tilt steering on the menu): turn the device like a steering wheel to roll, tip the top edge away to dive and towards you to climb. The angle you hold it at when you take off counts as level, and RE-CENTRE resets it in flight. The left pad still works for yaw.
 - An optional red-green colour-blind palette ("Colours for Sam").
 
 ## Controls (keyboard)
