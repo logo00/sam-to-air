@@ -905,7 +905,9 @@ const CRAFT_SHORT={a10:'A-10',spit:'SPITFIRE',camel:'CAMEL',f22:'F-22'},MODE_SHO
 let lbOpen=null,lastIni='AAA';try{const v=localStorage.getItem('samToAirInitials');if(/^[A-Z]{3}$/.test(v))lastIni=v}catch(e){}
 const lbClean=a=>Array.isArray(a)?a.filter(e=>e&&/^[A-Z]{3}$/.test(e.n)&&Number.isFinite(e.s)&&CRAFT_SHORT[e.c]&&MODE_SHORT[e.m]).sort((x,y)=>y.s-x.s).slice(0,LB_N):[];
 function lbLocal(){try{return lbClean(JSON.parse(localStorage.getItem(LB_KEY)||'[]'))}catch(e){return[]}}
-let lbList=lbLocal(),lbSrc=SB_URL?'offline':'local';   // the board being shown, and where it came from
+// The board being shown and where it came from ('online', 'cached' = the last shared board seen, 'offline', 'local').
+const LB_CACHE='samToAirBoardCache';let lbList=lbLocal(),lbSrc='local';
+if(SB_URL)try{const c=JSON.parse(localStorage.getItem(LB_CACHE)||'null');if(c){lbList=lbClean(c);lbSrc='cached'}else lbSrc='offline'}catch(e){lbSrc='offline'}
 const lbLoad=()=>lbList;
 const sbHead=()=>Object.assign({apikey:SB_KEY},SB_KEY.startsWith('sb_')?{}:{Authorization:'Bearer '+SB_KEY});
 const withTimeout=(pr,ms)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
@@ -916,19 +918,27 @@ const PEND_KEY='samToAirPending';let flushing=false;
 function pendLoad(){try{const a=JSON.parse(localStorage.getItem(PEND_KEY)||'[]');return Array.isArray(a)?a.filter(e=>e&&/^[A-Z]{3}$/.test(e.n)&&Number.isFinite(e.s)&&Number.isFinite(e.d)):[]}catch(e){return[]}}
 const pendSave=a=>{try{localStorage.setItem(PEND_KEY,JSON.stringify(a))}catch(e){}};
 async function lbFlush(){if(!SB_URL||flushing)return;const p=pendLoad();if(!p.length)return;flushing=true;
-  try{const r=await withTimeout(fetch(SB_URL+'/rest/v1/scores?select=d&d=in.('+p.map(e=>e.d).join(',')+')',{headers:sbHead()}),5000);if(!r.ok)return;
-    const have=new Set((await r.json()).map(x=>x.d)),done=[];for(const e of p)if(have.has(e.d)||await lbPost(e))done.push(e.d);
+  try{const rows=await withTimeout((async()=>{const r=await fetch(SB_URL+'/rest/v1/scores?select=d&d=in.('+p.map(e=>e.d).join(',')+')',{headers:sbHead()});
+      if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})(),5000);
+    const have=new Set(rows.map(x=>x.d)),done=[];for(const e of p)if(have.has(e.d)||await lbPost(e))done.push(e.d);
     pendSave(pendLoad().filter(e=>!done.includes(e.d)))}catch(err){}finally{flushing=false}}
 addEventListener('online',()=>lbFlush());setInterval(lbFlush,30000);
-async function lbFetch(){await lbFlush();lbList=lbLocal();lbSrc=SB_URL?'offline':'local';if(!SB_URL)return;
-  try{const r=await withTimeout(fetch(SB_URL+'/rest/v1/scores?select=n,s,c,m,d&order=s.desc&limit='+LB_N,{headers:sbHead()}),5000);
-    if(r.ok){lbList=lbClean(await r.json());lbSrc='online'}}catch(e){}}
+// Fetch the shared top 10 (the whole request, reply included, gives up after 5 s). Any waiting offline scores are sent
+// first, in the background, so they never hold the board up.
+async function lbFetch(){if(!SB_URL){lbList=lbLocal();lbSrc='local';return}lbFlush();
+  try{const rows=await withTimeout((async()=>{const r=await fetch(SB_URL+'/rest/v1/scores?select=n,s,c,m,d&order=s.desc&limit='+LB_N,{headers:sbHead()});
+      if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})(),5000);
+    lbList=lbClean(rows);lbSrc='online';try{localStorage.setItem(LB_CACHE,JSON.stringify(lbList))}catch(e){}}
+  catch(e){lbList=lbLocal();lbSrc='offline'}}
 async function lbPost(e){if(!SB_URL)return true;   // true when the board has it
   try{const r=await withTimeout(fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:Object.assign({'Content-Type':'application/json',Prefer:'return=minimal'},sbHead()),body:JSON.stringify(e)}),5000);return r.ok}catch(err){return false}}
 const lbQualifies=s=>{const a=lbLoad();return s>0&&(a.length<LB_N||s>a[a.length-1].s)};
-// Open the board: show "loading" while the shared scores are fetched, then the board (or initials entry after a run).
-async function lbOpenBoard(final){const tok={wait:true};lbShow(tok);await lbFetch();if(lbOpen!==tok)return;
-  lbShow(final==null?{}:lbQualifies(final)?{entry:true,s:final,c:craftId,m:mode,letters:[...lastIni],pos:0}:{final})}
+// Open the board (or initials entry after a run). It waits at most 1.5 s for the shared scores, then goes ahead with the
+// latest board it has; if fresh scores arrive later, the board view updates in place.
+async function lbOpenBoard(final){const tok={wait:true};lbShow(tok);const f=lbFetch();
+  await Promise.race([f,new Promise(r=>setTimeout(r,1500))]);if(lbOpen!==tok)return;
+  lbShow(final==null?{}:lbQualifies(final)?{entry:true,s:final,c:craftId,m:mode,letters:[...lastIni],pos:0}:{final});
+  const view=lbOpen;f.then(()=>{if(lbOpen===view&&!view.entry)lbShow(view)})}
 function lbShow(st){lbOpen=st;lbEl.hidden=false;
   if(st.wait){lbEl.innerHTML='<div><h2>LEADERBOARD</h2><div class="sub">LOADING SCORES...</div></div>';return}
   if(st.entry){lbEl.innerHTML=`<div><h2>NEW HIGH SCORE</h2><div>${st.s} POINTS   ${CRAFT_SHORT[st.c]}   ${MODE_SHORT[st.m]}</div><div class="sub">ENTER YOUR INITIALS</div><div class="ini">`+
@@ -936,14 +946,15 @@ function lbShow(st){lbOpen=st;lbEl.hidden=false;
       `</div><button data-a="save"><b>ENTER</b>  SAVE</button> <button data-a="skip">SKIP</button><div class="sub">Type letters, or tap ▲ ▼</div></div>`;return}
   const a=lbLoad();
   const low=a.length>=LB_N?Math.floor(a[a.length-1].s):0;
-  lbEl.innerHTML=`<div><h2>LEADERBOARD</h2>${st.final!=null?`<div class="sub">YOU SCORED ${st.final}${a.length>=LB_N&&st.final<=low?`   TOP 10 NEEDS ${low+1}`:''}</div>`:''}${lbSrc=='online'?'<div class="sub">SHARED BOARD: EVERYONE PLAYING</div>':lbSrc=='offline'?`<div class="sub">OFFLINE: SHOWING THIS DEVICE ONLY${pendLoad().length?`<br>${pendLoad().length} SCORE${pendLoad().length>1?'S':''} WILL UPLOAD WHEN BACK ONLINE`:''}</div>`:''}<table><tr><th>#</th><th>NAME</th><th>SCORE</th><th>PLANE</th><th>LEVEL</th><th></th></tr>`+
+  lbEl.innerHTML=`<div><h2>LEADERBOARD</h2>${st.final!=null?`<div class="sub">YOU SCORED ${st.final}${a.length>=LB_N&&st.final<=low?`   TOP 10 NEEDS ${low+1}`:''}</div>`:''}${lbSrc=='online'?'<div class="sub">SHARED BOARD: EVERYONE PLAYING</div>':lbSrc=='cached'?'<div class="sub">SHARED BOARD: UPDATING...</div>':lbSrc=='offline'?`<div class="sub">OFFLINE: SHOWING THIS DEVICE ONLY${pendLoad().length?`<br>${pendLoad().length} SCORE${pendLoad().length>1?'S':''} WILL UPLOAD WHEN BACK ONLINE`:''}</div>`:''}<table><tr><th>#</th><th>NAME</th><th>SCORE</th><th>PLANE</th><th>LEVEL</th><th></th></tr>`+
     (a.length?a.map((e,i)=>`<tr class="${e.d===st.me?'me':''}"><td>${i+1}</td><td>${e.n}</td><td>${Math.floor(e.s)}</td><td>${CRAFT_SHORT[e.c]||''}</td><td>${MODE_SHORT[e.m]||''}</td><td>${e.d===st.me?'◀ YOU':''}</td></tr>`).join('')
       :'<tr><td colspan="6">No scores yet. Your run ends when you crash.</td></tr>')+`</table><button data-a="close"><b>ENTER</b>  CLOSE</button></div>`}
 function lbClose(){lbOpen=null;lbEl.hidden=true;lbEl.innerHTML=''}
 async function lbSave(){const st=lbOpen,n=st.letters.join(''),e={n,s:Math.floor(st.s),c:st.c,m:st.m,d:Date.now()},a=lbLocal();a.push(e);a.sort((x,y)=>y.s-x.s);
   try{localStorage.setItem(LB_KEY,JSON.stringify(a.slice(0,LB_N)));localStorage.setItem('samToAirInitials',n)}catch(err){}lastIni=n;   // always kept on this device too
-  const tok={wait:true};lbShow(tok);if(!(await lbPost(e)))pendSave([...pendLoad(),e]);await lbFetch();if(lbOpen!==tok)return;
-  if(!lbList.some(x=>x.d===e.d)&&lbSrc!=='online')lbList=lbClean([...lbList,e]);lbShow({me:e.d})}
+  lbList=lbClean([...lbList,e]);const view={me:e.d};lbShow(view);   // show it straight away, then upload and refresh
+  if(!(await lbPost(e)))pendSave([...pendLoad(),e]);await lbFetch();if(!lbList.some(x=>x.d===e.d))lbList=lbClean([...lbList,e]);
+  if(lbOpen===view)lbShow(view)}
 const lbCycle=(i,d)=>{const L=lbOpen.letters;L[i]=AZ[(AZ.indexOf(L[i])+d+26)%26];lbOpen.pos=i};
 function lbKey(e){const st=lbOpen,key=e.key;e.preventDefault();if(e.repeat&&!key.startsWith('Arrow'))return;
   if(st.wait)return;
