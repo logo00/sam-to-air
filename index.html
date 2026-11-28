@@ -466,7 +466,10 @@ const built={};let craft,craftId,cur;const muzzleIdx=[0,0],gunAccs=[0,0],lastGun
 // Difficulty: mode 0 = Fun mode (nothing shoots back), 1 = Hard (SAMs, AA guns, hull damage, flares), 2 = Expert (Hard + limited ammo),
 // 3 = Easy (Hard, but everything fires half as often and hits do half damage; a missile hit costs hull instead of killing you).
 // (Easy is 3, not 1, so the leaderboard's saved difficulty numbers keep their meaning.)
-const fireGap=()=>mode===3?2:1,dmgK=()=>mode===3?.5:1;
+const fireGap=()=>mode===3?2:1,dmgK=()=>mode===3?.25:1;
+// Easy also has at most 3 enemy fighters (and 1 helicopter), only one of which hunts you at a time (the rest patrol unless
+// you hit them), and enemy aircraft only open fire within 400 m, in half-second bursts.
+let easyHunter=null;
 // Expert: real ammunition loads, refilled at repair hoops and on respawn. Fun mode and Hard: unlimited.
 const refillAmmo=()=>{craft.guns.forEach((g,i)=>ammo[i]=mode===2?g.rounds:Infinity);armBombs()};
 
@@ -1037,10 +1040,10 @@ const eProp=(g,blades,len,z,y)=>{const p=propeller(g,blades,len,z,MAT_E2);p.posi
 const airEra=()=>craftId==='camel'||craftId==='wright'?'bi':craftId==='spit'?'ww2':'jet';   // (the UFO meets the jet era)
 function spawnAir(){if(dead)return;const P0=plane.position;
   const cnt=k=>airs.filter(a=>!a.userData.down&&(k=='zep'?a.userData.ty.zep:k=='heli'?a.userData.ty.heli:!a.userData.ty.zep&&!a.userData.ty.heli)).length;
-  const maxF=Math.min(8,5+Math.floor((rank-1)/2)),era=airEra();   // more fighters as your rank climbs
-  const nf=cnt('f'),ty=nf<maxF?AIRTYPES[era]:era=='jet'&&cnt('heli')<3?AIRTYPES.heli:cnt('zep')<1?AIRTYPES.zep:null;if(!ty)return;
+  const maxF=mode===3?3:Math.min(8,5+Math.floor((rank-1)/2)),era=airEra();   // more fighters as your rank climbs (Easy: 3)
+  const nf=cnt('f'),ty=nf<maxF?AIRTYPES[era]:era=='jet'&&cnt('heli')<(mode===3?1:3)?AIRTYPES.heli:cnt('zep')<1?AIRTYPES.zep:null;if(!ty)return;
   const a=Math.random()*Math.PI*2,d=1800+Math.random()*1200,x=P0.x+Math.cos(a)*d,z=P0.z+Math.sin(a)*d;
-  const fighter=!ty.zep&&!ty.heli,size=fighter&&maxF-nf>=2&&Math.random()<.4?Math.min(maxF-nf+1,3+(Math.random()<.5)):1;   // sometimes a squadron of 3-4
+  const fighter=!ty.zep&&!ty.heli,room=maxF-nf+(mode===3?0:1),size=fighter&&room>=3&&Math.random()<.4?Math.min(room,3+(Math.random()<.5)):1;   // (Easy never goes over its 3)   // sometimes a squadron of 3-4
   const h=size>1?Math.atan2(P0.z-z,P0.x-x)+(Math.random()-.5)*1.2:Math.random()*Math.PI*2,y0=ty.heli?H(x,z)+60+Math.random()*60:Math.max(H(x,z),curAltGround())+(ty.zep?500+Math.random()*500:300+Math.random()*600);   // squadrons head your way
   const sq=size>1?{lead:null,t:20+Math.random()*25,broken:false}:null,fw=new V(Math.cos(h),0,Math.sin(h)),rt=new V(-fw.z,0,fw.x);
   for(let k=0;k<size;k++){const slot=k?{b:45*Math.ceil(k/2),s:(k%2?-1:1)*40*Math.ceil(k/2),u:(k>2?8:0)}:null;   // a V: wingmen 45 m back and 40 m out per step
@@ -1057,7 +1060,9 @@ const curAltGround=()=>plane.position.y-curAlt;
 const airLocal=new V();
 function airHit(a,p){const u=a.userData;if(u.ty.zep){airLocal.copy(p);a.worldToLocal(airLocal);return (airLocal.x/19)**2+(airLocal.y/19)**2+(airLocal.z/82)**2<1}
   return a.position.distanceToSquared(p)<u.ty.r*u.ty.r}
-function airShoot(a,from){const P=plane.position,d=from.distanceTo(P),aim=P.clone().addScaledVector(vel,d/AA_SPD).sub(from).normalize();
+function airShoot(a,from){const P=plane.position,d=from.distanceTo(P),tp=P.clone().addScaledVector(vel,d/AA_SPD);
+  if(mode===3){let o;do o=new V(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1);while(o.lengthSq()>1);tp.addScaledVector(o,15)}   // Easy: sloppy aim, anywhere within 15 m of you (about 1 in 4 rounds hits)
+  const aim=tp.sub(from).normalize();
   const sp=a.userData.ty.zep?.06:.045;aim.add(new V((Math.random()-.5)*sp,(Math.random()-.5)*sp,(Math.random()-.5)*sp)).normalize();
   const b=new T.Mesh(ebGeo,ebMat);b.position.copy(from);b.userData={v:aim.multiplyScalar(AA_SPD),t:2};b.lookAt(from.clone().add(b.userData.v));scene.add(b);ebullets.push(b);
   noiseHit(.06,.12*Math.min(1,300/d),1400,300,'bandpass')}
@@ -1077,7 +1082,9 @@ function updateAir(dt){const P=plane.position;
     if(d>4500){scene.remove(a);airs.splice(i,1);continue}
     const dir=u.v.clone().normalize();let des;
     const toH=new V(to.x,0,to.z).normalize(),dirH=new V(dir.x,0,dir.z).normalize();   // flat directions (helicopters look and aim by heading: you're usually above them)
-    const sees=!dead&&mode&&!ty.zep&&d<1600&&(ty.heli?toH.dot(dirH)>0:to.clone().normalize().dot(dir)>.3);   // Easy and up: it has seen you, so it chases you
+    let sees=!dead&&mode&&!ty.zep&&d<1600&&(ty.heli?toH.dot(dirH)>0:to.clone().normalize().dot(dir)>.3);   // Easy and up: it has seen you, so it chases you
+    if(!sees&&easyHunter===a)easyHunter=null;   // lost you: someone else may hunt
+    if(sees&&mode===3&&u.hp>=ty.hp){if(!easyHunter||easyHunter===a||!airs.includes(easyHunter)||easyHunter.userData.down)easyHunter=a;else sees=false}   // Easy: one hunter at a time (plus any you've hit)
     const sq=u.sq;let spdK=1,wing=false;
     if(sq){const L=sq.lead;
       if(u.hp<ty.hp||!airs.includes(L)||L.userData.down)breakSquadron(sq,'SQUADRON BREAKING!');
@@ -1116,10 +1123,10 @@ function updateAir(dt){const P=plane.position;
     else a.lookAt(airLocal.copy(a.position).sub(u.v));if(!ty.zep){u.bank=(u.bank||0)+((ang>.05?Math.sign(side):0)*.7-(u.bank||0))*Math.min(1,2*dt);a.rotateZ(-u.bank)}   // bank into turns
     u.aiming=false;
     // shooting (Hard / Expert only)
-    if(mode&&!dead){const [range,rate]=ty.gun;u.cd-=dt;
+    if(mode&&!dead){const rate=ty.gun[1],range=mode===3&&!ty.zep?Math.min(400,ty.gun[0]):ty.gun[0];u.cd-=dt;
       const facing=ty.zep||(ty.heli?toH.dot(dirH)>.9:to.clone().normalize().dot(dir)>.985);   // helicopters' chin gun can aim up and to the sides
       u.aiming=!ty.zep&&d<range*1.4&&(ty.heli?toH.dot(dirH)>.85:to.clone().normalize().dot(dir)>.97);   // has you in its sights: warn the player
-      if(u.burst<=0&&u.cd<=0&&d<range&&facing){u.burst=ty.zep?2:1;u.cd=(ty.zep?3+Math.random()*2:3.5+Math.random()*2.5)*fireGap()}
+      if(u.burst<=0&&u.cd<=0&&d<range&&facing){u.burst=ty.zep?2:mode===3?.5:1;u.cd=(ty.zep?3+Math.random()*2:3.5+Math.random()*2.5)*fireGap()}
       if(u.burst>0){u.burst-=dt;u.shotAcc+=dt*rate;
         while(u.shotAcc>=1){u.shotAcc--;airShoot(a,ty.zep?a.localToWorld(new V(0,-17,-28)):a.position.clone().addScaledVector(dir,ty.r))}}}
     // mid-air collision
