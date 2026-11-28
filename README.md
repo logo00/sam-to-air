@@ -9,14 +9,14 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.
 - Clouds of three kinds, mixed across the sky: fair-weather cumulus, flat stratus sheets and towering cumulus. Fly into one and the view whites out.
 - Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel), two 1,000 lb GBU-32 JDAMs in the internal bay (F-22).
-  A diamond marker shows where the next bomb will land. Fun mode / Hard re-arm each rack after 6 s; Expert reloads only at golden hoops.
+  A diamond marker shows where the next bomb will land. Fun mode / Hard re-arm each rack after 6 s; Expert re-arms each rack after 25 s, or all at once at golden hoops.
 - Enemy aircraft from your plane's era (WWI biplanes, WWII fighters or jets) and zeppelins, marked with dashed boxes. They patrol in Fun mode and chase and shoot in Hard / Expert.
 - Military targets with combo scoring: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
 - A top-10 leaderboard with 3-letter initials (stored on this device). A run ends when you crash.
 - Three difficulties:
   - **Fun mode:** nothing shoots back.
   - **Hard:** SAM sites, AA guns, hull damage and flares.
-  - **Expert:** Hard plus limited real ammunition loads.
+  - **Expert:** Hard plus real ammunition loads, which trickle back while you aren't firing and refill at golden hoops.
 - Keyboard controls on desktop and twin thumb-pad touch controls on phones and tablets.
 - An optional red-green colour-blind palette ("Colours for Sam").
 

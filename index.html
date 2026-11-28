@@ -10,7 +10,7 @@ Dodge missiles: turn hard when they get close, fly below 50 m, or flare (E) once
 Shoot down enemy planes and zeppelins (in dashed boxes); they only fire back in Hard and Expert
 Golden hoops repair your plane (and reload ammo and bombs in Expert)
 Menu: <b>1-4</b>  A-10 / Spitfire / Camel / F-22, then <b>F H X</b>  Fun mode / Hard / Expert   <b>L</b>  leaderboard
-<b>M</b>  sound   <b>0</b>  colours for Sam   Hit targets fast for a combo (up to x5)</div><div id="c"><div><svg id="logo" hidden viewBox="0 0 120 120" width="120" height="120" aria-label="Sam to Air Flight Sim logo"><circle cx="60" cy="60" r="55" fill="#13263b" stroke="#ffd84a" stroke-width="5"/><path d="M24 96 Q52 64 92 26" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="5 4" opacity=".8"/><path d="M88 22 l11 -4 -4 11z" fill="#66e0ff"/><g fill="#c9d1d6" transform="translate(56 60) rotate(-20)"><rect x="-3" y="-24" width="6" height="40" rx="2"/><rect x="-28" y="-6" width="56" height="7" rx="1.5"/><rect x="-12" y="12" width="24" height="4"/><circle cx="-6" cy="7" r="3.5"/><circle cx="6" cy="7" r="3.5"/></g><text x="60" y="104" text-anchor="middle" fill="#ffd84a" font-family="monospace" font-weight="bold" font-size="10" letter-spacing="1">SAM TO AIR</text></svg><div id="cT">SAM TO AIR<br>FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10 Warthog</button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  Sopwith Camel</button> <button data-c="f22"><b>4</b>  F-22 Raptor</button></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>F</b>  Fun mode</button> <button id="bH"><b>H</b>  Hard: SAMs + AA guns</button> <button id="bX"><b>X</b>  Expert: + limited ammo</button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button></div></div></div><div id="lb" hidden></div>
+<b>M</b>  sound   <b>0</b>  colours for Sam   Hit targets fast for a combo (up to x5)</div><div id="c"><div><svg id="logo" hidden viewBox="0 0 120 120" width="120" height="120" aria-label="Sam to Air Flight Sim logo"><circle cx="60" cy="60" r="55" fill="#13263b" stroke="#ffd84a" stroke-width="5"/><path d="M24 96 Q52 64 92 26" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="5 4" opacity=".8"/><path d="M88 22 l11 -4 -4 11z" fill="#66e0ff"/><g fill="#c9d1d6" transform="translate(56 60) rotate(-20)"><rect x="-3" y="-24" width="6" height="40" rx="2"/><rect x="-28" y="-6" width="56" height="7" rx="1.5"/><rect x="-12" y="12" width="24" height="4"/><circle cx="-6" cy="7" r="3.5"/><circle cx="6" cy="7" r="3.5"/></g><text x="60" y="104" text-anchor="middle" fill="#ffd84a" font-family="monospace" font-weight="bold" font-size="10" letter-spacing="1">SAM TO AIR</text></svg><div id="cT">SAM TO AIR<br>FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10 Warthog</button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  Sopwith Camel</button> <button data-c="f22"><b>4</b>  F-22 Raptor</button></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>F</b>  Fun mode</button> <button id="bH"><b>H</b>  Hard: SAMs + AA guns</button> <button id="bX"><b>X</b>  Expert: + real ammo loads</button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button></div></div></div><div id="lb" hidden></div>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const V=T.Vector3,UP=new V(0,1,0),SUN=new V(.5,.4,-.6).normalize();
@@ -722,8 +722,8 @@ function updateBullets(dt){
 // ---- Bombs: G (or the BOMB button) drops the next one. A bomb leaves with the plane's velocity, then only gravity
 // and light air drag act on it, nose following its path. Everything inside its blast radius goes: targets
 // (a multi-kill scores the bonus) and town buildings. Too close in Hard / Expert and the blast hurts you too.
-// Fun mode / Hard: each empty rack re-arms BOMB_REGEN s after its drop. Expert: real load only, refilled at hoops.
-const BOMB_REGEN=6,bombs=[],tmpB=new V();let bombSt=[],bombCd=0;
+// Fun mode / Hard: each empty rack re-arms BOMB_REGEN s after its drop. Expert: real load, re-arming slowly (BOMB_REGEN_EXPERT s) or all at once at hoops.
+const BOMB_REGEN=6,BOMB_REGEN_EXPERT=25,bombs=[],tmpB=new V();let bombSt=[],bombCd=0;
 function makeBomb(ty){if(!ty.parts){const r=ty.d/2,L=ty.len;
     ty.parts=[new T.CylinderGeometry(r,r,L*.6,10).rotateX(Math.PI/2),new T.ConeGeometry(r,L*.2,10).rotateX(-Math.PI/2).translate(0,0,-L*.4),
       new T.ConeGeometry(r,L*.2,10).rotateX(Math.PI/2).translate(0,0,L*.4),new T.BoxGeometry(r*3.2,.02,L*.18).translate(0,0,L*.42),
@@ -737,8 +737,8 @@ function armBombs(){if(!craft||!cur)return;bombSt=craft.bombs.map(()=>({ok:1,t:0
 const bombsReady=()=>bombSt.filter(s=>s.ok).length;
 const bombStep=(v,ty,h)=>{const s=v.length();v.y-=G*h;v.multiplyScalar(1-G*s/(ty.vt*ty.vt)*h)};   // drag = G at terminal velocity
 function dropBomb(){if(dead||bombCd>0)return;const i=bombSt.findIndex(s=>s.ok);
-  if(i<0){msg(mode===2?'NO BOMBS: FLY THROUGH A GOLDEN HOOP':'BOMBS RELOADING');return}
-  bombCd=.25;bombSt[i].ok=0;bombSt[i].t=BOMB_REGEN;const ty=BOMB[craft.bombs[i][0]],rm=cur.rackMeshes[i];
+  if(i<0){msg(mode===2?'BOMBS RELOADING (OR FLY THROUGH A HOOP)':'BOMBS RELOADING');return}
+  bombCd=.25;bombSt[i].ok=0;bombSt[i].t=mode===2?BOMB_REGEN_EXPERT:BOMB_REGEN;const ty=BOMB[craft.bombs[i][0]],rm=cur.rackMeshes[i];
   plane.updateMatrixWorld();const b=makeBomb(ty);rm.getWorldPosition(b.position);b.quaternion.copy(plane.quaternion);rm.visible=false;
   b.userData={v:vel.clone().addScaledVector(new V(0,-1,0).applyQuaternion(plane.quaternion),2),ty,t:60};   // pushed 2 m/s clear of the rack
   scene.add(b);bombs.push(b);noiseHit(.12,.4,500,90,'lowpass');tone(70,.12,.3,'sine')}   // release thunk
@@ -755,7 +755,7 @@ function detonate(p,ty){const R=ty.R,water=groundAt(p.x,p.z)<1&&p.y<3;
   if(!dead&&mode){const d=plane.position.distanceTo(p);
     if(d<R*1.5){hull-=Math.round(60*(1-d/(R*1.5)));msg('CAUGHT IN YOUR OWN BLAST');explode(plane.position,4,AA_HIT,true);if(hull<=0){hull=0;crash('CAUGHT IN BLAST')}}}}
 function updateBombs(dt){bombCd-=dt;
-  if(mode<2&&!dead)bombSt.forEach((s,i)=>{if(!s.ok&&(s.t-=dt)<=0){s.ok=1;cur.rackMeshes[i].visible=!craft.internal}});
+  if(!dead)bombSt.forEach((s,i)=>{if(!s.ok&&(s.t-=dt)<=0){s.ok=1;cur.rackMeshes[i].visible=!craft.internal}});
   for(let i=bombs.length-1;i>=0;i--){const b=bombs[i],u=b.userData;u.t-=dt;let hit=false;
     const ns=Math.max(1,Math.ceil(u.v.length()*dt/4));   // steps of at most 4 m, like bullets
     for(let s=0;s<ns&&!hit;s++){bombStep(u.v,u.ty,dt/ns);b.position.addScaledVector(u.v,dt/ns);
@@ -775,11 +775,11 @@ function bombImpact(){const i=bombSt.findIndex(s=>s.ok);if(i<0)return null;const
 const airs=[],AIR_MAX=3,MAT_E=ML(0x4a4f63),MAT_E2=ML(0x2a2d36),MAT_Z=ML(0xb4b8bc),zepGeo=new T.SphereGeometry(1,18,10);
 const deltaGeo=(()=>{const s=new T.Shape([[0,-4],[5.5,4],[-5.5,4]].map(([x,z])=>new T.Vector2(x,z)));return new T.ExtrudeGeometry(s,{depth:.2,bevelEnabled:false}).rotateX(Math.PI/2)})();
 const AIRTYPES={
-  bi:{name:'BIPLANE',pts:350,hp:3,spd:48,turn:.8,r:8,gun:[700,6],make:g=>{P(g,uBox,MAT_E,.9,.9,5,0,-.45,0);P(g,uBox,MAT_E,8.4,.1,1.4,0,1.1,-.5);P(g,uBox,MAT_E,8,.1,1.4,0,-.5,-.3);
+  bi:{name:'BIPLANE',pts:350,hp:3,spd:48,turn:.8,r:8,gun:[600,5],make:g=>{P(g,uBox,MAT_E,.9,.9,5,0,-.45,0);P(g,uBox,MAT_E,8.4,.1,1.4,0,1.1,-.5);P(g,uBox,MAT_E,8,.1,1.4,0,-.5,-.3);
     P(g,uBox,MAT_E2,2.6,.06,.8,0,0,2.3);P(g,uBox,MAT_E2,.06,.9,.7,0,0,2.3);for(const x of [-3,3])P(g,uBox,MAT_E2,.08,1.6,.08,x,-.5,-.5);P(g,uCyl,MAT_E2,1,.6,1,0,-.5,-2.6).rotation.x=Math.PI/2}},
-  ww2:{name:'FIGHTER',pts:400,hp:5,spd:120,turn:.6,r:10,gun:[800,10],make:g=>{P(g,uBox,MAT_E,1.1,1.2,8.5,0,-.6,0);P(g,uBox,MAT_E,11,.2,2,0,-.5,-.6);
+  ww2:{name:'FIGHTER',pts:400,hp:5,spd:120,turn:.6,r:10,gun:[700,7],make:g=>{P(g,uBox,MAT_E,1.1,1.2,8.5,0,-.6,0);P(g,uBox,MAT_E,11,.2,2,0,-.5,-.6);
     P(g,uBox,MAT_E2,3.6,.12,1,0,0,3.6);P(g,uBox,MAT_E2,.12,1.6,1.2,0,.2,3.6);P(g,uBox,MAT_E2,.6,.5,1.2,0,.6,-.6)}},
-  jet:{name:'JET',pts:500,hp:6,spd:165,turn:.5,r:12,gun:[900,14],make:g=>{P(g,uBox,MAT_E,1.4,1.4,14,0,-.7,0);const w=new T.Mesh(deltaGeo,MAT_E);w.userData.keep=1;w.position.set(0,0,1.5);g.add(w);
+  jet:{name:'JET',pts:500,hp:6,spd:165,turn:.5,r:12,gun:[800,9],make:g=>{P(g,uBox,MAT_E,1.4,1.4,14,0,-.7,0);const w=new T.Mesh(deltaGeo,MAT_E);w.userData.keep=1;w.position.set(0,0,1.5);g.add(w);
     P(g,uBox,MAT_E2,.15,2.6,2.4,0,.6,5);P(g,uBox,MAT_E2,5,.12,1.6,0,0,6);P(g,uBox,MAT_E2,.7,.5,2,0,.7,-3.5)}},
   zep:{name:'ZEPPELIN',pts:800,hp:12,spd:18,turn:.08,zep:true,gun:[500,4],make:g=>{const h=new T.Mesh(zepGeo,MAT_Z);h.scale.set(13,13,75);h.userData.keep=1;g.add(h);
     P(g,uBox,MAT_Z,.6,12,18,0,8,56);P(g,uBox,MAT_Z,.6,12,18,0,-20,56);P(g,uBox,MAT_Z,40,.6,18,0,-.3,56);
@@ -798,7 +798,7 @@ const airLocal=new V();
 function airHit(a,p){const u=a.userData;if(u.ty.zep){airLocal.copy(p);a.worldToLocal(airLocal);return (airLocal.x/19)**2+(airLocal.y/19)**2+(airLocal.z/82)**2<1}
   return a.position.distanceToSquared(p)<u.ty.r*u.ty.r}
 function airShoot(a,from){const P=plane.position,d=from.distanceTo(P),aim=P.clone().addScaledVector(vel,d/AA_SPD).sub(from).normalize();
-  const sp=a.userData.ty.zep?.06:.03;aim.add(new V((Math.random()-.5)*sp,(Math.random()-.5)*sp,(Math.random()-.5)*sp)).normalize();
+  const sp=a.userData.ty.zep?.06:.045;aim.add(new V((Math.random()-.5)*sp,(Math.random()-.5)*sp,(Math.random()-.5)*sp)).normalize();
   const b=new T.Mesh(ebGeo,ebMat);b.position.copy(from);b.userData={v:aim.multiplyScalar(AA_SPD),t:2};b.lookAt(from.clone().add(b.userData.v));scene.add(b);ebullets.push(b);
   noiseHit(.06,.12*Math.min(1,300/d),1400,300,'bandpass')}
 function downAir(a){const u=a.userData;u.down=true;explode(a.position,u.ty.zep?50:20);u.spinR=(Math.random()-.5)*3}
@@ -827,7 +827,7 @@ function updateAir(dt){const P=plane.position;
     // shooting (Hard / Expert only)
     if(mode&&!dead){const [range,rate]=ty.gun;u.cd-=dt;
       const facing=ty.zep||to.clone().normalize().dot(dir)>.985;
-      if(u.burst<=0&&u.cd<=0&&d<range&&facing){u.burst=ty.zep?2:1;u.cd=ty.zep?3+Math.random()*2:2.5+Math.random()*2}
+      if(u.burst<=0&&u.cd<=0&&d<range&&facing){u.burst=ty.zep?2:1;u.cd=ty.zep?3+Math.random()*2:3.5+Math.random()*2.5}
       if(u.burst>0){u.burst-=dt;u.shotAcc+=dt*rate;
         while(u.shotAcc>=1){u.shotAcc--;airShoot(a,ty.zep?a.localToWorld(new V(0,-17,-28)):a.position.clone().addScaledVector(dir,ty.r))}}}
     // mid-air collision
@@ -999,7 +999,8 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     if(firing){heat+=dt/craft.heatT;craft.guns.forEach((g,gi)=>{if(ammo[gi]<=0)return;gunAccs[gi]+=dt*g.rate;
       while(gunAccs[gi]>=1&&ammo[gi]>0){gunAccs[gi]--;ammo[gi]=Math.max(0,ammo[gi]-g.per);shoot(gi);
         if(ammo[gi]<=0)msg(craft.guns.every((_,i)=>ammo[i]<=0)?'OUT OF AMMO: FLY THROUGH A GOLDEN HOOP':g.label+' AMMO GONE')}})}
-    else{gunAccs[0]=gunAccs[1]=0;heat=Math.max(0,heat-.3*dt)}
+    else{gunAccs[0]=gunAccs[1]=0;heat=Math.max(0,heat-.3*dt);
+      if(mode===2)craft.guns.forEach((g,i)=>ammo[i]=Math.min(g.rounds,ammo[i]+g.rounds*.012*dt))}   // Expert: ammo trickles back while you aren't firing (full in ~80 s)
     if(heat>=1){heat=1;overheat=true;msg(craft.jam?'GUNS JAMMED':'GUN OVERHEATED');beep(200,.4,.1)}
     if(overheat&&heat<.35)overheat=false;
     if(cur.spinGun){gunSpin+=((firing?45:0)-gunSpin)*(1-Math.exp(-4*dt));cur.spin.rotation.z+=gunSpin*dt}   // A-10 gatling barrels
