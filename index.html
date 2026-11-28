@@ -456,7 +456,7 @@ const FLARE_EARLY=900,flareMax=()=>mode===2?6:8,flareRegenT=()=>mode===2?30:3;le
 function reset(m){
   if(m!==mode){mode=m;targets.forEach(removeTarget);targets.length=0}     // fresh targets when difficulty changes
   airs.forEach(a=>scene.remove(a));airs.length=0;pmissiles.forEach(m=>scene.remove(m));pmissiles.length=0;lockTgt=null;lockT=0;flaresLeft=flareMax();flareRegen=0;missiles.forEach(o=>scene.remove(o));missiles.length=0;ebullets.forEach(o=>scene.remove(o));ebullets.length=0;
-  hull=100;heat=0;overheat=false;refillAmmo();score=0;mult=1;lastKill=-1e9;rankPts=0;rank=1;runContinued=false;cylLeft=6;semiReload=0;   // a new run (continueRun puts score and rank back)
+  hull=100;heat=0;overheat=false;refillAmmo();score=0;mult=1;lastKill=-1e9;rankPts=0;rank=1;runContinued=false;overStress=0;cylLeft=6;semiReload=0;   // a new run (continueRun puts score and rank back)
   document.getElementById('hullW').hidden=!mode;fuel=1;document.getElementById('fuelW').hidden=!usesFuel();
   const x=plane.position.x,z=plane.position.z;
   let top=H(x,z);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)top=Math.max(top,H(x+i*200,z+j*200));   // clear any mountain nearby
@@ -652,7 +652,7 @@ function aaShoot(tg){
 const msGeo=new T.CylinderGeometry(.5,.5,5,8).rotateX(Math.PI/2),msMat=new T.MeshLambertMaterial({color:0xf4f4f4}),
   msTip=new T.ConeGeometry(.5,1.5,8).rotateX(Math.PI/2).translate(0,0,3.2),msTipMat=new T.MeshBasicMaterial({color:0x3366ff}),
   flGeo2=new T.SphereGeometry(1.3,8,6),flMat2=new T.MeshBasicMaterial({color:0xfff6c0});
-let dying=false,enemyBeepT=0;
+let dying=false,enemyBeepT=0,overStress=0,rattleT=0;
 // The UFO's exit: it shoots straight up for UFO_EXIT s trailing sparkles, then bursts into a cloud of bright coloured
 // sparkles with a rising "whoop" and a twinkly arpeggio. Only then does the view fade.
 const UFO_EXIT=.7,sparkles=[],spGeo=new T.OctahedronGeometry(1,0),SP_COLS=[0xff4dff,0xffe14d,0x4dd2ff,0x7dff6a,0xffffff,0xff8c1a].map(c=>new T.MeshBasicMaterial({color:c,transparent:true}));
@@ -674,10 +674,10 @@ function ufoExitSound(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillat
 function crash(why,ufoExit){
   dead=1;document.getElementById('cT').innerHTML=why+'<br> <small>SCORE '+score+'</small>';
   document.getElementById('i').style.opacity=0;mult=1;msg(why);
-  if(ufoExit){ufoLeaving=UFO_EXIT;boom=plane;ufoExitSound()}else{plane.visible=false;boom=explode(plane.position,30)}
+  if(ufoExit){ufoLeaving=UFO_EXIT;boom=plane;ufoExitSound()}else{breakApart(cur.g,vel,why.startsWith('OVERSPEED')?18:28);plane.visible=false;boom=explode(plane.position,14)}   // the plane flies apart
   // the view fades to dark greyscale over 1 s (keys wait), then the menu and the leaderboard appear
-  // (after the UFO's sparkly exit, the fade waits until it has gone)
-  const wait=ufoExit?1100:0;setTimeout(()=>document.body.classList.add('dying'),wait);dying=true;const final=score;
+  // (it waits a moment so you can watch the plane come apart, or the UFO leave, first)
+  const wait=ufoExit?1100:600;setTimeout(()=>document.body.classList.add('dying'),wait);dying=true;const final=score;
   setTimeout(()=>{dying=false;if(!dead)return;crashEl.style.display='grid';
     const lg=document.getElementById('logo');lg.removeAttribute("hidden");lg.style.animation='none';lg.offsetWidth;lg.style.animation='';   // replay the pop-in
     if(canContinue())lbShow({cont:true,final,left:10});else{runsSinceAd++;lbOpenBoard(final)}},1000+wait);   // the run is over (app: offer a rewarded ad to continue first): initials if it made the top 10, else just the board
@@ -938,7 +938,8 @@ function airShoot(a,from){const P=plane.position,d=from.distanceTo(P),aim=P.clon
   const sp=a.userData.ty.zep?.06:.045;aim.add(new V((Math.random()-.5)*sp,(Math.random()-.5)*sp,(Math.random()-.5)*sp)).normalize();
   const b=new T.Mesh(ebGeo,ebMat);b.position.copy(from);b.userData={v:aim.multiplyScalar(AA_SPD),t:2};b.lookAt(from.clone().add(b.userData.v));scene.add(b);ebullets.push(b);
   noiseHit(.06,.12*Math.min(1,300/d),1400,300,'bandpass')}
-function downAir(a){const u=a.userData;u.down=true;explode(a.position,u.ty.zep?50:20);u.spinR=(Math.random()-.5)*3}
+function downAir(a){const u=a.userData;u.down=true;explode(a.position,u.ty.zep?50:20);u.spinR=(Math.random()-.5)*3;
+  const all=[];a.traverse(o=>{if(o.isMesh&&o.visible&&o!==u.mk)all.push(o)});all.sort(()=>Math.random()-.5);const ms=all.slice(0,Math.max(2,Math.round(all.length*.35)));breakMeshes(ms,a.position.clone(),u.v,u.ty.zep?12:20);ms.forEach(m=>m.visible=false)}   // pieces tear off; the rest falls burning
 function updateAir(dt){const P=plane.position;
   for(let i=airs.length-1;i>=0;i--){const a=airs[i],u=a.userData,ty=u.ty;
     if(u.down){   // going down in flames
@@ -1105,6 +1106,25 @@ const canContinue=()=>!!AdMob&&adsReady&&rewardReady&&!runContinued;
 // Back into the same run after a rewarded ad: a fresh plane at a safe height, keeping score, rank and the combo clock.
 function continueRun(){const keep={score,rank,rankPts,best};reset(mode);score=keep.score;rank=keep.rank;rankPts=keep.rankPts;runContinued=true;
   if(craft.ufo)ufoLeft=30;lbClose();msg(craft.ufo?'+30 SECONDS: KEEP GOING!':'BACK IN THE AIR: KEEP GOING!')}
+// ---- Planes coming apart: copies of a model's parts (same shapes and paint) fly off on their own paths, tumbling,
+// some trailing smoke, bounce off the ground and lie there a few seconds. Used when you crash, are shot down or break
+// up from overspeed, and for pieces torn off enemy aircraft that are shot down.
+const debris=[],DEBRIS_MAX=320;
+function breakMeshes(meshes,center,v,force){
+  for(const m of meshes){const d=new T.Mesh(m.geometry,m.material);m.updateWorldMatrix(true,false);m.matrixWorld.decompose(d.position,d.quaternion,d.scale);
+    const out=d.position.clone().sub(center);if(out.lengthSq()<1e-6)out.set(Math.random()-.5,.5,Math.random()-.5);out.normalize();
+    d.userData={v:v.clone().multiplyScalar(.55).addScaledVector(out,force*(.4+Math.random())).add(new V((Math.random()-.5)*force*.6,Math.random()*force*.7,(Math.random()-.5)*force*.6)),
+      w:new V((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),t:5+Math.random()*2,smoke:Math.random()<.25?2.5:0,puff:0,rest:false};
+    d.castShadow=true;scene.add(d);debris.push(d)}
+  while(debris.length>DEBRIS_MAX)scene.remove(debris.shift())}
+function breakApart(root,v,force){root.updateMatrixWorld(true);const c=root.getWorldPosition(new V()),ms=[];root.traverse(o=>{if(o.isMesh&&o.visible)ms.push(o)});breakMeshes(ms,c,v,force)}
+function updateDebris(dt){
+  for(let i=debris.length-1;i>=0;i--){const d=debris[i],u=d.userData;u.t-=dt;
+    if(!u.rest){u.v.y-=G*dt;u.v.multiplyScalar(1-.25*dt);d.position.addScaledVector(u.v,dt);d.rotateX(u.w.x*dt);d.rotateY(u.w.y*dt);d.rotateZ(u.w.z*dt);
+      const gy=groundAt(d.position.x,d.position.z)+.2;
+      if(d.position.y<gy){d.position.y=gy;if(Math.abs(u.v.y)>6){u.v.y*=-.3;u.v.x*=.5;u.v.z*=.5;u.w.multiplyScalar(.5);explode(d.position,3,0x9b8a6a,true)}else u.rest=true}   // bounce, then settle
+      if(u.smoke>0&&(u.smoke-=dt)>0&&(u.puff-=dt)<0){u.puff=.07;const p=explode(d.position,3,0x555555,true);p.material.opacity=.6}}
+    if(u.t<=0){scene.remove(d);debris.splice(i,1)}}}
 // ---- Leaderboard: the top 10 runs, with 3-letter initials. A run ends when you crash; the board pops up, and if the
 // score makes the top 10 you first enter initials (type letters, or tap the arrows). L on the menu shows it any time.
 // Shared board: when SB_URL / SB_KEY are set, scores go to a Supabase table "scores" (n, s, c, m, d) that everyone
@@ -1292,6 +1312,13 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     vel.y-=G*.7*(1-upY)/2*dt;                    // lost lift when banked or inverted
     vel.multiplyScalar(1-CD*(1+.8*fl+2.5*brk)*spd*dt);   // drag (flaps add some, speed brakes add a lot)
     if(spd>VNE)vel.multiplyScalar(1-.03*(spd-VNE)*dt);   // past never-exceed speed the airframe fights back hard
+    // Overspeed stress: past VNE it builds (faster the further over you are) and drains below it. Meanwhile the plane
+    // buffets, the controls flutter and the airframe rattles. In Expert, 100% breaks the plane up.
+    const over=spd/VNE-1;overStress=over>0?Math.min(1,overStress+(.2+3*over)*dt):Math.max(0,overStress-.3*dt);
+    if(over>0){const j=Math.min(1,.3+over*5);plane.rotateZ((Math.random()-.5)*j*2.5*dt);plane.rotateX((Math.random()-.5)*j*1.5*dt);
+      for(const s_ of [...cur.elv,...cur.ailL,...cur.ailR,...cur.rud])s_.rotation[s_===cur.rud[0]||s_===cur.rud[1]?'y':'x']+=(Math.random()-.5)*j*.6;   // flutter
+      if((rattleT-=dt)<0){rattleT=.07;noiseHit(.06,.12+.25*j,420,90,'lowpass')}}
+    if(mode===2&&overStress>=1)crash('OVERSPEED: THE AIRFRAME BROKE UP');
     // Stall: below the stall speed the wings stop flying and the plane free-falls, nose dropping toward
     // the ground, until it has picked up 10 more than stall speed.
     if(spd<ST)stalled=true;else if(spd>ST+Math.min(15,ST*.4))stalled=false;   // recover a bit above stall speed (less for slow planes)
@@ -1333,7 +1360,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     const eTxt=eL&&'ENEMY LOCK: '+eL.userData.ty.name+(a_=>a_<0?' BEHIND ':' AHEAD ')(eL.position.clone().sub(P).dot(fwd))+(eD/10|0)*10+' M';
     if(eL&&AC&&(enemyBeepT-=dt)<=0){enemyBeepT=.6;tone(1450,.12,.07,'square');tone(1050,.12,.07,'square',.14)}   // two-tone lock alarm
     const mD=missiles.reduce((m,o)=>o.userData.tgt===plane?Math.min(m,o.position.distanceTo(P)):m,1e9),mLocked=mD<1e9;   // nearest missile locked on you
-    const wtxt=alt<=20?'▲ PULL UP ▲':stalled?'STALL! NOSE DOWN TO RECOVER':mLocked?(mD>FLARE_EARLY?'MISSILE '+(mD/1000).toFixed(1)+' KM: FLARE UNDER '+FLARE_EARLY/1000+' KM':'MISSILE '+(mD/10|0)*10+' M: FLARES NOW'+(touchOn?'':' (E)')):eTxt?eTxt:usesFuel()&&fuel<=0?'OUT OF FUEL: GLIDE TO A HOOP':usesFuel()&&fuel<.2?'LOW FUEL: FLY THROUGH A GOLDEN HOOP':mode&&hull<30?'HULL CRITICAL':spd>VNE?'OVERSPEED: EASE OFF':invT>3?'INVERTED: ENGINE STARVING':craft.ufo&&ufoLeft<10?'UFO LEAVING IN '+Math.ceil(ufoLeft):'';
+    const wtxt=alt<=20?'▲ PULL UP ▲':stalled?'STALL! NOSE DOWN TO RECOVER':mLocked?(mD>FLARE_EARLY?'MISSILE '+(mD/1000).toFixed(1)+' KM: FLARE UNDER '+FLARE_EARLY/1000+' KM':'MISSILE '+(mD/10|0)*10+' M: FLARES NOW'+(touchOn?'':' (E)')):eTxt?eTxt:usesFuel()&&fuel<=0?'OUT OF FUEL: GLIDE TO A HOOP':usesFuel()&&fuel<.2?'LOW FUEL: FLY THROUGH A GOLDEN HOOP':mode&&hull<30?'HULL CRITICAL':spd>VNE||overStress>.05?(mode===2?'OVERSPEED! AIRFRAME '+Math.round(overStress*100)+'%':'OVERSPEED: EASE OFF'):invT>3?'INVERTED: ENGINE STARVING':craft.ufo&&ufoLeft<10?'UFO LEAVING IN '+Math.ceil(ufoLeft):'';
     warnEl.textContent=wtxt;warnEl.style.display=wtxt?'block':'none';
     if(AC){const tt=AC.currentTime;   // engine pitch follows throttle + speed, wind rises with speed, beeps while warning
       eng.frequency.setTargetAtTime(craft.engHz+spool*starve*70+spd*.16,tt,.1);engG.gain.setTargetAtTime(craft.ufo?.02:.04+spool*starve*.06,tt,.1);
@@ -1364,7 +1391,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     if(bs){bmEl.style.left=(bs.x+1)/2*innerWidth+'px';bmEl.style.top=(1-bs.y)/2*innerHeight+'px';
       bmEl.classList.toggle('lock',targets.some(t=>Math.hypot(t.position.x-bi.p.x,t.position.z-bi.p.z)<bi.R+t.userData.rad))}
   }else{retEl.style.display=warnEl.style.display=bmEl.style.display='none';cfo=0;cfEl.style.opacity=0;if(AC){const tt=AC.currentTime;engG.gain.setTargetAtTime(0,tt,.1);ufoG.gain.setTargetAtTime(0,tt,.3);gunG.gain.setTargetAtTime(0,tt,.02);windG.gain.setTargetAtTime(0,tt,.3);beepG.gain.setTargetAtTime(0,tt,.01)}if(boom)cam.lookAt(boom.position)}
-  updateBullets(dt);updateBombs(dt);if(!dead)updateSemi(dt);updateSparkles(dt);updateLaser(dt,!dead&&!!craft.laser&&!!(k.q||k.tFire)&&!overheat);
+  updateBullets(dt);updateBombs(dt);updateDebris(dt);if(!dead)updateSemi(dt);updateSparkles(dt);updateLaser(dt,!dead&&!!craft.laser&&!!(k.q||k.tFire)&&!overheat);
   if(cur.ring)cur.ring.rotation.y+=(1+spool*4)*dt;   // UFO light ring
 updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
   for(let i=fx.length-1;i>=0;i--){const b=fx[i];b.scale.addScalar(b.userData.s*dt);b.material.opacity-=.6*dt;
