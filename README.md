@@ -11,6 +11,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel), two 1,000 lb GBU-32 JDAMs in the internal bay (F-22).
   A diamond marker shows where the next bomb will land. Fun mode / Hard re-arm each rack after 6 s; Expert re-arms each rack after 25 s, or all at once at golden hoops.
 - Enemy aircraft from your plane's era (WWI biplanes, WWII fighters or jets) and zeppelins, marked with dashed boxes. They patrol in Fun mode and chase and shoot in Hard / Expert.
+- Run ranks: you rank up every 60 rank points (1 per second alive, 10 per kill). Each rank adds +25% to every score and bonus for the rest of the run (rank 5 = x2, rank 9 = x3) and pays a rank-up bonus of 250 x the new rank.
 - Military targets with combo scoring: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
 - A top-10 leaderboard with 3-letter initials (stored on this device). A run ends when you crash.
 - Three difficulties:

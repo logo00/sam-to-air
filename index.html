@@ -10,7 +10,8 @@ Dodge missiles: turn hard when they get close, fly below 50 m, or flare (E) once
 Shoot down enemy planes and zeppelins (in dashed boxes); they only fire back in Hard and Expert
 Golden hoops repair your plane (and reload ammo and bombs in Expert)
 Menu: <b>1-4</b>  A-10 / Spitfire / Camel / F-22, then <b>F H X</b>  Fun mode / Hard / Expert   <b>L</b>  leaderboard
-<b>M</b>  sound   <b>0</b>  colours for Sam   Hit targets fast for a combo (up to x5)</div><div id="c"><div><svg id="logo" hidden viewBox="0 0 120 120" width="120" height="120" aria-label="Sam to Air Flight Sim logo"><circle cx="60" cy="60" r="55" fill="#13263b" stroke="#ffd84a" stroke-width="5"/><path d="M24 96 Q52 64 92 26" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="5 4" opacity=".8"/><path d="M88 22 l11 -4 -4 11z" fill="#66e0ff"/><g fill="#c9d1d6" transform="translate(56 60) rotate(-20)"><rect x="-3" y="-24" width="6" height="40" rx="2"/><rect x="-28" y="-6" width="56" height="7" rx="1.5"/><rect x="-12" y="12" width="24" height="4"/><circle cx="-6" cy="7" r="3.5"/><circle cx="6" cy="7" r="3.5"/></g><text x="60" y="104" text-anchor="middle" fill="#ffd84a" font-family="monospace" font-weight="bold" font-size="10" letter-spacing="1">SAM TO AIR</text></svg><div id="cT">SAM TO AIR<br>FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10 Warthog</button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  Sopwith Camel</button> <button data-c="f22"><b>4</b>  F-22 Raptor</button></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>F</b>  Fun mode</button> <button id="bH"><b>H</b>  Hard: SAMs + AA guns</button> <button id="bX"><b>X</b>  Expert: + real ammo loads</button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button></div></div></div><div id="lb" hidden></div>
+<b>M</b>  sound   <b>0</b>  colours for Sam   Hit targets fast for a combo (up to x5)
+Stay alive and keep scoring to rank up: every rank adds +25% to all points, plus a growing rank bonus</div><div id="c"><div><svg id="logo" hidden viewBox="0 0 120 120" width="120" height="120" aria-label="Sam to Air Flight Sim logo"><circle cx="60" cy="60" r="55" fill="#13263b" stroke="#ffd84a" stroke-width="5"/><path d="M24 96 Q52 64 92 26" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="5 4" opacity=".8"/><path d="M88 22 l11 -4 -4 11z" fill="#66e0ff"/><g fill="#c9d1d6" transform="translate(56 60) rotate(-20)"><rect x="-3" y="-24" width="6" height="40" rx="2"/><rect x="-28" y="-6" width="56" height="7" rx="1.5"/><rect x="-12" y="12" width="24" height="4"/><circle cx="-6" cy="7" r="3.5"/><circle cx="6" cy="7" r="3.5"/></g><text x="60" y="104" text-anchor="middle" fill="#ffd84a" font-family="monospace" font-weight="bold" font-size="10" letter-spacing="1">SAM TO AIR</text></svg><div id="cT">SAM TO AIR<br>FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10 Warthog</button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  Sopwith Camel</button> <button data-c="f22"><b>4</b>  F-22 Raptor</button></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>F</b>  Fun mode</button> <button id="bH"><b>H</b>  Hard: SAMs + AA guns</button> <button id="bX"><b>X</b>  Expert: + real ammo loads</button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button></div></div></div><div id="lb" hidden></div>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const V=T.Vector3,UP=new V(0,1,0),SUN=new V(.5,.4,-.6).normalize();
@@ -207,7 +208,7 @@ function updateHoops(now){nearestHoop=null;let best=1e9;const P=plane.position;
     if(d>200||dead){h.side=null;continue}
     hoopLocal.copy(P);h.m.worldToLocal(hoopLocal);const side=Math.sign(hoopLocal.z);
     if(ready&&h.side!==null&&side!==h.side&&Math.hypot(hoopLocal.x,hoopLocal.y)<HOOP_R-3){
-      h.used=now;hull=100;flaresLeft=FLARE_MAX;heat=0;overheat=false;refillAmmo();score+=50;msg(mode===2?'REPAIRED + RELOADED  +50':'REPAIRED  +50');
+      h.used=now;hull=100;flaresLeft=FLARE_MAX;heat=0;overheat=false;refillAmmo();const hp=bonus(50);score+=hp;msg((mode===2?'REPAIRED + RELOADED  +':'REPAIRED  +')+hp);
       tone(600,.25,.15,'triangle');tone(900,.4,.15,'triangle',.12)}
     h.side=side}
   return best}
@@ -377,7 +378,7 @@ const FLARE_MAX=8,FLARE_REGEN=3,FLARE_EARLY=900;let mode=0,flaresLeft=0,flareCd=
 function reset(m){
   if(m!==mode){mode=m;targets.forEach(removeTarget);targets.length=0}     // fresh targets when difficulty changes
   airs.forEach(a=>scene.remove(a));airs.length=0;flaresLeft=FLARE_MAX;flareRegen=0;missiles.forEach(o=>scene.remove(o));missiles.length=0;ebullets.forEach(o=>scene.remove(o));ebullets.length=0;
-  hull=100;heat=0;overheat=false;refillAmmo();score=0;mult=1;lastKill=-1e9;   // a new run
+  hull=100;heat=0;overheat=false;refillAmmo();score=0;mult=1;lastKill=-1e9;rankPts=0;rank=1;   // a new run
   document.getElementById('hullW').hidden=!mode;
   const x=plane.position.x,z=plane.position.z;
   let top=H(x,z);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)top=Math.max(top,H(x+i*200,z+j*200));   // clear any mountain nearby
@@ -625,7 +626,7 @@ function updateThreats(dt){
       if(u.tgt===plane){const d=m.position.distanceTo(plane.position);u.minD=Math.min(u.minD,d);
         // evade: it overshoots you, or you keep up a hard turn (over 0.35 rad/s, about 5 g at cruise) for ~0.5s while it is within 600 m
         u.strain=d<600&&turnRate>.35?(u.strain||0)+dt:Math.max(0,(u.strain||0)-dt);
-        if(u.strain>.5||u.minD<130&&d>u.minD+40){u.tgt=null;u.t=Math.min(u.t,1.5);score+=50;msg('MISSILE EVADED  +50')}}}
+        if(u.strain>.5||u.minD<130&&d>u.minD+40){u.tgt=null;u.t=Math.min(u.t,1.5);const mp=bonus(50);score+=mp;msg('MISSILE EVADED  +'+mp)}}}
     u.v.setLength(sp);m.position.addScaledVector(u.v,dt);m.lookAt(m.position.clone().add(u.v));
     if((u.puff-=dt)<0){u.puff=.04;const p=explode(m.position,8,0xdddddd,true);p.material.opacity=.5}   // smoke trail
     let boomHere=u.t<0||m.position.y<H(m.position.x,m.position.z);
@@ -641,6 +642,14 @@ function updateThreats(dt){
 // Scoring when targets are destroyed:
 //   base x combo multiplier (each kill within 5s of the last adds x1, up to x5)
 //   +250 per extra target destroyed at once, +150 long shot (>1000 m away), +100 low pass (below 80)
+// Run rank: the further you get in a run, the more everything is worth. You earn rank points for staying alive
+// (1 per second) and for kills (10 each); every RANK_STEP points you go up a rank, which adds +25% to every score and
+// bonus from then on (rank 5 = x2, rank 9 = x3, ...) and pays a rank-up bonus that grows with each rank (250 x rank).
+const RANK_STEP=60;let rankPts=0,rank=1;
+const runMult=()=>1+.25*(rank-1),bonus=n=>Math.round(n*runMult());
+function rankUp(p){rankPts+=p;while(rankPts>=RANK_STEP){rankPts-=RANK_STEP;rank++;const b=250*rank;score+=b;
+  msg(`RANK ${rank}!  ALL POINTS x${runMult().toFixed(2).replace(/0$/,'')}\nRANK BONUS +${b}`);tone(520,.2,.15,'triangle');tone(780,.25,.15,'triangle',.12);tone(1040,.4,.15,'triangle',.24);
+  if(score>best){best=score;try{localStorage.setItem('samToAirBest',best)}catch(e){}}}}
 function kill(hits,pos){
   const now=performance.now(),lines=[];let gain=0;
   for(const tg of hits){
@@ -652,7 +661,8 @@ function kill(hits,pos){
   if(hits.length>1){gain+=250*(hits.length-1);lines.push(`MULTI KILL +${250*(hits.length-1)}`)}
   if(plane.position.distanceTo(pos)>1000){gain+=150;lines.push('LONG SHOT +150')}
   if(curAlt<80){gain+=100;lines.push('LOW PASS +100')}
-  score+=gain;msg(lines.join('\n'));
+  if(rank>1){const g2=bonus(gain);lines.push(`RANK x${runMult().toFixed(2).replace(/0$/,'')}`);gain=g2}
+  score+=gain;msg(lines.join('\n'));rankUp(10*hits.length);
   if(score>best){best=score;try{localStorage.setItem('samToAirBest',best)}catch(e){}}
 }
 // Gauges (bottom left): airspeed dial 0-160 with the stall zone striped and acceleration underneath,
@@ -1067,7 +1077,9 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
   updateThreats(dt);spawnAir();updateAir(dt);drawAirBrackets();
   if(t-lastKill>COMBO)mult=1;
   const cl=Math.max(0,1-(t-lastKill)/COMBO);
-  scoreEl.textContent=`SCORE ${score}\n${mult>1?'x'+mult+' '+'█'.repeat(Math.ceil(cl*8)):''}\nBEST ${Math.max(best,score)}`;
+  const rp=Math.floor(rankPts/RANK_STEP*5);   // rank progress as 5 dots; BEST only on the menu, to keep the panel to 3 lines
+  scoreEl.textContent=`SCORE ${score}\nRANK ${rank} x${runMult().toFixed(2).replace(/0$/,'')} ${'●'.repeat(rp)}${'○'.repeat(5-rp)}\n${dead?'BEST '+Math.max(best,score):mult>1?'x'+mult+' '+'█'.repeat(Math.ceil(cl*8)):''}`;
+  if(!dead)rankUp(dt);   // one rank point per second you stay alive
   msgT-=dt;msgEl.style.opacity=Math.max(0,Math.min(1,msgT));
   barsEl.style.visibility=dead?'hidden':'';   // heat / hull bars only while flying
   if(touchOn){const ie=document.getElementById('i');ie.style.visibility=dead?'hidden':'';const vis=dead?'hidden':'';if(touchEl.style.visibility!==vis)touchEl.style.visibility=vis;
