@@ -1,0 +1,39 @@
+# Sam to Air Flight Sim
+
+A low-poly flight sim that runs entirely in the browser: one `index.html` file, no build step and no server.
+It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synthesised sound.
+
+## What's in it
+
+- Three aircraft with real-world speed envelopes and guns: **A-10 Warthog**, **Spitfire Mk IX** and **Sopwith Camel**.
+- Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.
+- Ground targets with combo scoring, plus golden repair hoops.
+- Three difficulties:
+  - **Normal**
+  - **Hard:** SAM sites, AA guns, hull damage and flares.
+  - **Expert:** Hard plus limited real ammunition loads.
+- Keyboard controls on desktop and twin thumb-pad touch controls on phones and tablets.
+- An optional red-green colour-blind palette ("Colours for Sam").
+
+## Controls (keyboard)
+
+| Key | Action |
+|---|---|
+| ↑ ↓ / W S | Pitch |
+| ← → | Roll |
+| A D | Yaw |
+| PgUp PgDn or X Z | Throttle |
+| Q (hold) | Fire |
+| E | Flares (Hard / Expert) |
+| F | Flaps (A-10, Spitfire) |
+| B | Speed brakes (A-10) |
+| 1 2 3 then N H X | On the menu: pick an aircraft, then a difficulty |
+| M | Sound on / off |
+| 0 | Colours for Sam on / off |
+
+## Hosting on GitHub Pages
+
+In the repository, go to **Settings → Pages**, set **Source** to **Deploy from a branch**, then choose **main** and **/ (root)**.
+After a minute or two the game is live at `https://<your-user>.github.io/<this-repo>/`.
+
+To run it locally, open `index.html` in a browser while online (three.js loads from a CDN).
