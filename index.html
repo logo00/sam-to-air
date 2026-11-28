@@ -804,6 +804,9 @@ function dropFlares(){
     o.userData.relock=d>FLARE_EARLY?1+Math.random()*.5:null}});
   noiseHit(.4,.25,4000,1500,'highpass');   // flare pop
 }
+// SAM sites only fire at the jets (A-10, F-22): there were no guided missiles in the Spitfire's, the Camel's or the Wright
+// Flyer's day, and the UFO is too strange a target. AA guns fire at everything.
+const samTarget=()=>craftId==='a10'||craftId==='f22';
 function updateThreats(dt){
   flareCd-=dt;
   if(flaresLeft<flareMax()&&(flareRegen+=dt)>=flareRegenT()){flaresLeft++;flareRegen=0}else if(flaresLeft>=flareMax())flareRegen=0;
@@ -811,7 +814,7 @@ function updateThreats(dt){
     const P=plane.position,f=new V(0,0,-1).applyQuaternion(plane.quaternion);
     for(const tg of targets){if(!tg.userData.ty.sam)continue;tg.userData.cd-=dt;
       const to=tg.position.clone().sub(P),d=to.length();
-      if(tg.userData.cd<=0&&d<tg.userData.range*(craft.stealth||1)&&curAlt>=LOW_RADAR&&missiles.length<2&&to.normalize().dot(f)>.82){launch(tg);tg.userData.cd=(7+Math.random()*4)*fireGap()}}
+      if(samTarget()&&tg.userData.cd<=0&&d<tg.userData.range*(craft.stealth||1)&&curAlt>=LOW_RADAR&&missiles.length<2&&to.normalize().dot(f)>.82){launch(tg);tg.userData.cd=(7+Math.random()*4)*fireGap()}}
     // AA guns track you all the time, but only open fire when you are within eyesight: under AA_RANGE,
     // nothing (hills, mountains) between you and the gun, and in front of you
     // (within about 50 degrees of the nose, under 1700 m away): 1.2s bursts, 10 rounds/s, then 4-6s pause
