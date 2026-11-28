@@ -1437,6 +1437,7 @@ async function lbSave(){const st=lbOpen,n=st.letters.join('');if(badIni(n)){st.b
   lbList=lbClean([...lbList,e]);const view={me:e.d,m:e.m};lbShow(view);   // show it straight away, then upload and refresh
   if(!(await lbPost(e)))pendSave([...pendLoad(),e]);await lbFetch();if(!lbList.some(x=>x.d===e.d))lbList=lbClean([...lbList,e]);
   if(lbOpen===view)lbShow(view)}
+// Initials: ▲ (or the up arrow key) goes back towards A, ▼ (down) on towards Z, like scrolling down a list.
 const lbCycle=(i,d)=>{const L=lbOpen.letters;L[i]=AZ[(AZ.indexOf(L[i])+d+26)%26];lbOpen.pos=i};
 function lbKey(e){const st=lbOpen,key=e.key;e.preventDefault();if(e.repeat&&!key.startsWith('Arrow'))return;
   if(st.wait||st.adwait)return;
@@ -1444,14 +1445,14 @@ function lbKey(e){const st=lbOpen,key=e.key;e.preventDefault();if(e.repeat&&!key
   if(!st.entry){if(key=='ArrowLeft')lbTurn(-1);else if(key=='ArrowRight')lbTurn(1);else if(key=='Enter'||key=='Escape'||key==' '||key.toLowerCase()=='l')lbClose();return}
   if(/^[a-zA-Z]$/.test(key)){st.letters[st.pos]=key.toUpperCase();st.pos=Math.min(2,st.pos+1)}
   else if(key=='Backspace')st.pos=Math.max(0,st.pos-1);
-  else if(key=='ArrowUp')lbCycle(st.pos,1);else if(key=='ArrowDown')lbCycle(st.pos,-1);
+  else if(key=='ArrowUp')lbCycle(st.pos,-1);else if(key=='ArrowDown')lbCycle(st.pos,1);
   else if(key=='ArrowLeft')st.pos=Math.max(0,st.pos-1);else if(key=='ArrowRight')st.pos=Math.min(2,st.pos+1);
   else if(key=='Enter')return lbSave();else if(key=='Escape'){if(!st.hello)lbShow({final:st.s,m:st.m});return}else return;
   lbShow(st)}
 let lbSw=null;lbEl.addEventListener('touchstart',e=>{const t=e.touches[0];lbSw=e.touches.length==1?{x:t.clientX,y:t.clientY}:null},{passive:true});   // swipe left / right for the other boards
 lbEl.addEventListener('touchend',e=>{if(!lbSw)return;const t=e.changedTouches[0],dx=t.clientX-lbSw.x,dy=t.clientY-lbSw.y;lbSw=null;if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy))lbTurn(dx<0?1:-1)});
 lbEl.addEventListener('click',e=>{const b=e.target.closest('button,span[data-p]');if(!b||!lbOpen)return;const ds=b.dataset;
-  if(ds.u)lbCycle(+ds.u,1);else if(ds.d)lbCycle(+ds.d,-1);else if(ds.p)lbOpen.pos=+ds.p;
+  if(ds.u)lbCycle(+ds.u,-1);else if(ds.d)lbCycle(+ds.d,1);else if(ds.p)lbOpen.pos=+ds.p;
   else if(ds.a=='watch')return contWatch(lbOpen);else if(ds.a=='nocont')return contNo(lbOpen);else if(ds.a=='save')return lbSave();else if(ds.a=='skip')return lbShow({final:lbOpen.s,m:lbOpen.m});else if(ds.a=='close')return lbClose();else if(ds.a=='prev')return lbTurn(-1);else if(ds.a=='next')return lbTurn(1);
   lbShow(lbOpen)});
 document.getElementById('oLB').onclick=()=>lbOpenBoard();
