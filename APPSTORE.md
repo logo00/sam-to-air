@@ -56,25 +56,26 @@ At <https://appstoreconnect.apple.com>, go to **Apps → + → New App**:
 
 **Subtitle** (30 characters max): `Dogfights, bombs and a UFO`
 
-**Promotional text:** `Fly an A-10, Spitfire, Sopwith Camel, F-22 or a one-minute UFO. Bomb bases, dodge SAMs, and climb the shared leaderboard.`
+**Promotional text:** `Fly an A-10, Spitfire, Sopwith Camel, F-22, Wright Flyer or a one-minute UFO. Bomb bases, dodge SAMs, fly co-op online and climb the shared leaderboards.`
 
 **Description:**
 
 ```
-Take to the skies over an endless low-poly world of hills, lakes, snowy mountains, forests and towns.
+Take to the skies over an endless low-poly world of hills, lakes, snowy mountains, forests, farmland and towns.
 
-FIVE AIRCRAFT
+SIX AIRCRAFT
 • A-10 Warthog with its 30 mm cannon, Mk 82 bombs and Sidewinder missiles
 • Spitfire Mk IX fighter-bomber
 • Sopwith Camel, the WWI biplane
 • F-22 Raptor: supersonic, stealthy, with internal bombs and missiles
+• The 1903 Wright Flyer, with a pilot armed with a Colt .45
 • A UFO with a laser and anti-gravity, but only for one minute per run
 
 REAL FLIGHT, ARCADE FUN
 Real speeds and gravity, stalls, flaps and air brakes, with easy twin-thumb touch controls.
 
 MISSIONS EVERYWHERE
-Destroy bases, radar sites, airstrips, AA guns and SAM sites. Shoot down enemy fighters, helicopters and zeppelins. Lock on with heat-seeking missiles, and drop flares to beat incoming SAMs.
+Destroy bases, radar sites, airstrips, AA guns and SAM sites. Shoot down enemy fighters from your plane's era (squadrons break formation when they spot you), helicopters and zeppelins. Lock on with heat-seeking missiles, and drop flares to beat incoming SAMs.
 
 WEATHER
 Cumulus, stratus and towering storm clouds, with rain squalls that bounce you around.
@@ -83,23 +84,30 @@ FOUR DIFFICULTIES
 Fun mode (nothing shoots back), Easy (they shoot back, gently), Hard (SAMs and AA guns), and Expert (real ammo loads and fuel: refuel by flying through golden rings).
 
 SCORE BIG
-Kill sprees, long-range and sniper shots, upside-down and low-level kills all multiply your points, but only for a short while. Rank up with kills and, on Easy, Hard and Expert, by surviving, and enter your initials on the shared top-10 leaderboard.
+Kill sprees, long-range and sniper shots, upside-down and low-level kills all multiply your points, but only for a short while. Rank up with kills and, on Easy, Hard and Expert, by surviving, and get your initials onto the shared top 10 for each difficulty.
 
 FLY TOGETHER
-Online co-op: up to 8 players per server share the same targets and a team score.
+Online co-op, on by default: up to 8 players per server share the same targets and a team score. No accounts, no chat.
 
 COLOURS FOR SAM
 A built-in red-green colour-blind palette.
+
+MARCHING MUSIC
+Classic public-domain military marches on the menu, beeped out like an old PC speaker.
 ```
 
-**Keywords** (100 characters max): `flight,simulator,plane,jet,dogfight,bomber,spitfire,a10,f22,ufo,pilot,missile,arcade,airplane`
+**Keywords** (100 characters max): `flight,simulator,plane,jet,dogfight,bomber,spitfire,a10,f22,ufo,pilot,missile,arcade,coop`
 
 **Category:** Games, with subcategories **Action** and **Simulation**.
 
 **Support URL:** `https://github.com/logo00/sam-to-air/issues`
 **Privacy Policy URL:** `https://logo00.github.io/sam-to-air/privacy.html`
 
-**Age rating:** answer the questionnaire honestly. The game has military combat in a cartoon or low-poly style. Answering "Frequent/Intense Cartoon or Fantasy Violence" gives **12+**, and "Infrequent/Mild" gives 9+. Ads are shown. It is not "Made for Kids".
+**Age rating:** answer the questionnaire honestly.
+- **Violence:** military combat in a cartoon or low-poly style. "Frequent/Intense Cartoon or Fantasy Violence" gives **12+**, and "Infrequent/Mild" gives 9+.
+- **Advertising:** yes.
+- **User-generated content:** only 3-letter initials, which other players see on the leaderboards and in co-op. Offensive initials are refused at entry and shown as ??? if they get onto the board some other way. There's no chat or messaging.
+- It is not "Made for Kids".
 
 **Screenshots:** upload `appstore/screenshots/iphone-*.png` for the 6.9" iPhone size and `appstore/screenshots/ipad-*.png` for the 13" iPad size.
 
@@ -113,6 +121,8 @@ A built-in red-green colour-blind palette.
 | Location → Coarse Location | Third-party advertising | No | **Yes** |
 | Diagnostics → Crash Data, Performance Data | App Functionality, Analytics | No | No |
 | User Content → Other User Content (leaderboard initials and scores) | App Functionality | No | No |
+
+Online co-op passes your plane's position, initials and score to the other players live, through Supabase, and nothing is stored. Apple only counts data as "collected" when it's kept longer than needed to handle the request in real time, so co-op adds nothing to the label. The privacy policy describes it anyway.
 
 ## 5. Build and upload with Codemagic, no Mac needed (you)
 
@@ -129,7 +139,7 @@ If you have a Mac, you can do this instead: run `npm install`, then `npm run ios
 1. Install **TestFlight** on your iPhone or iPad, add yourself as an internal tester, and play the build. While `AD_TESTING` is still true, ads show a "Test Ad" label.
 2. When the real AdMob IDs are in (step 2), make a fresh build.
 3. In App Store Connect, select that build under the version, answer **Export compliance**: the game uses no non-exempt encryption, and this is already declared in the app. Then click **Submit for Review**.
-4. **Notes for the reviewer:** "No login needed. Ads: an optional rewarded ad to continue after a crash, and an interstitial after every third run. The tracking prompt is shown at launch."
+4. **Notes for the reviewer:** "No login needed. At launch the game asks for 3-letter initials (press OK to accept the suggestion), and goes online for co-op if there's internet; it plays fine offline. Ads: an optional rewarded ad to continue after a crash, and an interstitial after every third run. The tracking prompt is shown at launch."
 
 Review usually takes 1–3 days. If Apple asks questions or rejects the app, paste their message into the chat and I'll handle the fixes.
 
