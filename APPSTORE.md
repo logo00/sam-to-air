@@ -83,7 +83,7 @@ THREE DIFFICULTIES
 Fun mode (nothing shoots back), Hard (SAMs and AA guns), and Expert (real ammo loads and fuel: refuel by flying through golden rings).
 
 SCORE BIG
-Kill sprees, long-range and sniper shots, upside-down and low-level kills all multiply your points, but only for a short while. Rank up as you survive, and enter your initials on the shared top-10 leaderboard.
+Kill sprees, long-range and sniper shots, upside-down and low-level kills all multiply your points, but only for a short while. Rank up as you rack up kills, and enter your initials on the shared top-10 leaderboard.
 
 FLY TOGETHER
 Online co-op: up to 8 players per server share the same targets and a team score.
