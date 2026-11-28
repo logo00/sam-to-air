@@ -530,7 +530,7 @@ function crash(why){
   document.getElementById('i').style.opacity=0;
   const lg=document.getElementById('logo');lg.removeAttribute("hidden");lg.style.animation='none';lg.offsetWidth;lg.style.animation='';   // replay the pop-in
   boom=explode(plane.position,30);mult=1;msg(why);
-  if(lbQualifies(score))lbShow({entry:true,s:score,c:craftId,m:mode,letters:[...lastIni],pos:0});   // the run is over: onto the leaderboard?
+  lbShow(lbQualifies(score)?{entry:true,s:score,c:craftId,m:mode,letters:[...lastIni],pos:0}:{final:score});   // the run is over: initials if it made the top 10, else just the board
   missiles.forEach(o=>{o.userData.tgt=null;o.userData.t=Math.min(o.userData.t,.6)});
 }
 function launch(site){
@@ -732,7 +732,7 @@ function bombImpact(){const i=bombSt.findIndex(s=>s.ok);if(i<0)return null;const
   bpV.copy(vel);bpP.copy(plane.position);
   for(let n=0;n<600;n++){bombStep(bpV,ty,.05);bpP.addScaledVector(bpV,.05);if(bpP.y<H(bpP.x,bpP.z))return{p:bpP,R:ty.R}}return null}
 // ---- Leaderboard: the top 10 runs on this device, with 3-letter initials. A run ends when you crash;
-// if its score makes the top 10 you enter initials (type letters, or tap the arrows), then see the board.
+// the board pops up, and if the score makes the top 10 you first enter initials (type letters, or tap the arrows).
 // L on the menu (or the Leaderboard button) shows it any time.
 const LB_KEY='samToAirScores',LB_N=10,lbEl=document.getElementById('lb'),AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const CRAFT_SHORT={a10:'A-10',spit:'SPITFIRE',camel:'CAMEL'},MODE_SHORT=['NORMAL','HARD','EXPERT'];
@@ -745,7 +745,8 @@ function lbShow(st){lbOpen=st;lbEl.hidden=false;
       st.letters.map((c,i)=>`<div><button data-u="${i}" aria-label="Letter ${i+1} up">▲</button><span data-p="${i}" class="${i==st.pos?'cur':''}">${c}</span><button data-d="${i}" aria-label="Letter ${i+1} down">▼</button></div>`).join('')+
       `</div><button data-a="save"><b>ENTER</b>  SAVE</button> <button data-a="skip">SKIP</button><div class="sub">Type letters, or tap ▲ ▼</div></div>`;return}
   const a=lbLoad();
-  lbEl.innerHTML=`<div><h2>LEADERBOARD</h2><table><tr><th>#</th><th>NAME</th><th>SCORE</th><th>PLANE</th><th>LEVEL</th><th></th></tr>`+
+  const low=a.length>=LB_N?Math.floor(a[a.length-1].s):0;
+  lbEl.innerHTML=`<div><h2>LEADERBOARD</h2>${st.final!=null?`<div class="sub">YOU SCORED ${st.final}${a.length>=LB_N&&st.final<=low?`   TOP 10 NEEDS ${low+1}`:''}</div>`:''}<table><tr><th>#</th><th>NAME</th><th>SCORE</th><th>PLANE</th><th>LEVEL</th><th></th></tr>`+
     (a.length?a.map((e,i)=>`<tr class="${e.d===st.me?'me':''}"><td>${i+1}</td><td>${e.n}</td><td>${Math.floor(e.s)}</td><td>${CRAFT_SHORT[e.c]||''}</td><td>${MODE_SHORT[e.m]||''}</td><td>${e.d===st.me?'◀ YOU':''}</td></tr>`).join('')
       :'<tr><td colspan="6">No scores yet. Your run ends when you crash.</td></tr>')+`</table><button data-a="close"><b>ENTER</b>  CLOSE</button></div>`}
 function lbClose(){lbOpen=null;lbEl.hidden=true;lbEl.innerHTML=''}
@@ -758,11 +759,11 @@ function lbKey(e){const st=lbOpen,key=e.key;e.preventDefault();if(e.repeat&&!key
   else if(key=='Backspace')st.pos=Math.max(0,st.pos-1);
   else if(key=='ArrowUp')lbCycle(st.pos,1);else if(key=='ArrowDown')lbCycle(st.pos,-1);
   else if(key=='ArrowLeft')st.pos=Math.max(0,st.pos-1);else if(key=='ArrowRight')st.pos=Math.min(2,st.pos+1);
-  else if(key=='Enter')return lbSave();else if(key=='Escape')return lbClose();else return;
+  else if(key=='Enter')return lbSave();else if(key=='Escape')return lbShow({final:st.s});else return;
   lbShow(st)}
 lbEl.addEventListener('click',e=>{const b=e.target.closest('button,span[data-p]');if(!b||!lbOpen)return;const ds=b.dataset;
   if(ds.u)lbCycle(+ds.u,1);else if(ds.d)lbCycle(+ds.d,-1);else if(ds.p)lbOpen.pos=+ds.p;
-  else if(ds.a=='save')return lbSave();else if(ds.a=='skip'||ds.a=='close')return lbClose();
+  else if(ds.a=='save')return lbSave();else if(ds.a=='skip')return lbShow({final:lbOpen.s});else if(ds.a=='close')return lbClose();
   lbShow(lbOpen)});
 document.getElementById('oLB').onclick=()=>lbShow({});
 let savedCraft='a10';try{savedCraft=localStorage.getItem('samToAirCraft')||'a10'}catch(e){}
