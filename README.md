@@ -41,15 +41,15 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 | ← → | Roll |
 | A D | Yaw |
 | PgUp PgDn or X Z | Throttle |
-| Q (hold) | Fire |
-| G | Drop a bomb |
-| R | Fire a heat-seeking missile once LOCKED (A-10, F-22) |
+| Q or Space (hold) | Fire |
+| G or Enter | Drop a bomb |
+| E | Fire a heat-seeking missile (A-10, F-22): it homes if LOCKED, otherwise flies straight |
 | P | Pause / resume |
 | Tab (hold) | Look behind |
-| E | Flares (Hard / Expert): fire them once a missile is under 900 m, or it re-locks |
+| R | Flares (Easy, Hard, Expert): fire them once a missile is under 900 m, or it re-locks |
 | F | Flaps (A-10, Spitfire, F-22) |
 | B | Speed brakes (A-10, F-22) |
-| 1 2 3 4 5 6 then F H X | On the menu: pick an aircraft, then a difficulty |
+| 1 2 3 4 5 6 then F E H X | On the menu: pick an aircraft, then a difficulty |
 | L | On the menu: leaderboard |
 | C | On the menu: online co-op on / off |
 | M | Sound on / off |
