@@ -470,6 +470,10 @@ const CRAFT={
   //   Colt Single Action Army .45 (1873 'Peacemaker', ~255 m/s): ONE SHOT PER PRESS (semi), 6 in the cylinder, then a ~3 s reload.
   wright:{name:'WRIGHT FLYER',build:buildWright,stall:17,flapStall:17,vmax:30,vne:42,thrust:1.2,gmax:3,pitch:.75,roll:.55,yaw:.45,spool:2,flaps:0,brakes:0,
          guns:[{rate:0,bspd:255,dmg:1,life:3,tracer:'mg',snd:'colt',rounds:60,per:1,label:'.45'}],semi:{cyl:6,reload:3,cock:.28},converge:0,heatT:99,hullHit:25,gunHz:0,engHz:22,engWave:'square',dial:50,bombs:[]}};
+// Roll stability, as in the real aircraft, when you leave the roll alone (rad/s of roll per unit of bank): the straight-winged
+// A-10 and the Spitfire (slight dihedral) ease back towards wings-level; the F-22's fly-by-wire holds whatever bank you set;
+// the Camel and the Wright Flyer (drooping wings) were unstable, so their bank slowly gets steeper; the UFO levels itself.
+const ROLL_STAB={a10:.35,spit:.18,f22:0,camel:-.06,wright:-.07,ufo:.8};
 const built={};let craft,craftId,cur;const muzzleIdx=[0,0],gunAccs=[0,0],lastGunSnd=[0,0],ammo=[Infinity,Infinity];
 // Difficulty: mode 0 = Fun mode (nothing shoots back), 1 = Hard (SAMs, AA guns, hull damage, flares), 2 = Expert (Hard + limited ammo),
 // 3 = Easy (Hard, but everything fires half as often and hits do half damage; a missile hit costs hull instead of killing you).
@@ -1571,6 +1575,8 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     for(const f of cur.flap)f.rotation.x=.6*fl;
     plane.rotateX(dp*Math.min(craft.pitch,GMAX*G/Math.max(spd,1))*auth*dt);   // pitch rate limited to ~7 g (rate = g-load * G / speed)
     plane.rotateZ(dr*craft.roll*auth*dt);plane.rotateY(dy*craft.yaw*auth*dt);
+    if(Math.abs(dr)<.05){const st=ROLL_STAB[craftId]||0,rY=tmpV.set(1,0,0).applyQuaternion(plane.quaternion).y,uY=fwd.set(0,1,0).applyQuaternion(plane.quaternion).y;   // hands off the roll:
+      if(st>0||uY>0)plane.rotateZ(-st*rY*Math.min(1,auth+.3)*dt)}   // stable planes ease back to level, unstable ones slowly roll further over
     const ST=(STALL_KT-(STALL_KT-FLAP_STALL_KT)*fl)/KT,VNE=VNE_KT/KT;   // flaps lower the stall speed
     fwd.set(0,0,-1).applyQuaternion(plane.quaternion);rt.set(1,0,0).applyQuaternion(plane.quaternion);
     plane.rotateOnWorldAxis(UP,rt.y*G*2.5/Math.max(spd,30)*dt);     // banking turns the plane
