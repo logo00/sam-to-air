@@ -5,7 +5,7 @@
 <b>↑ ↓ / W S</b> pitch   <b>← →</b> roll   <b>A D</b> yaw   <b>PgUp PgDn</b> or <b>X Z</b> throttle
 <b>Q</b> / <b>Space</b> fire (Wright Flyer: one shot per press)   <b>G</b> / <b>Enter</b> bomb (◇ shows where it lands)   <b>R</b> flares
 <b>E</b> missile (A-10, F-22): homes if LOCKED, else flies straight   <b>Tab</b> look behind   <b>F</b> flaps   <b>B</b> brakes
-ENEMY LOCK = an enemy has you in its sights: turn away. Missiles: turn hard, go low, or flare under 900 m
+ENEMY LOCK = an enemy has you in its sights: turn away. Missiles: turn hard, go low, hide in cloud or rain, or flare under 900 m
 Golden hoops repair you (and reload + refuel in Expert). Shoot down planes, helicopters, zeppelins
 Kill sprees (up to x8), long and sniper shots, upside-down and low kills give multipliers that run out. Missiles: no bonuses
 Menu: <b>1-6</b> aircraft, <b>C</b> online co-op, <b>F E H X</b> difficulty   <b>L</b> leaderboard   <b>P</b> pause   <b>M</b> sound   <b>0</b> colours for Sam</div><div id="c"><div><img id="logo" src="logo-512.jpg" width="120" height="120" alt="Sam to Air Flight Sim logo"><div id="cT">SAM TO AIR<br> FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10<span class="lg"> Warthog</span></button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  <span class="lg">Sopwith </span>Camel</button> <button data-c="f22"><b>4</b>  F-22<span class="lg"> Raptor</span></button> <button data-c="ufo"><b>5</b>  UFO<span class="lg"> (1 minute)</span></button> <button data-c="wright"><b>6</b>  Wright<span class="lg"> Flyer</span></button></div><div id="mpSt" hidden></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>F</b>  Fun mode</button> <button id="bE"><b>E</b>  Easy<span class="lg">: they shoot back, gently</span></button> <button id="bH"><b>H</b>  Hard<span class="lg">: SAMs + AA guns</span></button> <button id="bX"><b>X</b>  Expert<span class="lg">: + real ammo, fuel</span></button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button> <button id="oMP"><b>C</b>  Players: single</button></div></div></div><div id="lb" hidden></div>
@@ -262,6 +262,14 @@ function rainAt(P){let amt=0;const ix=Math.floor(P.x/TILE),iz=Math.floor(P.z/TIL
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const t=tiles.get((ix+dx)+','+(iz+dz));if(!t||!t.squalls)continue;
     for(const q of t.squalls)if(P.y<q.base+40)amt=Math.max(amt,Math.min(1,(q.r-Math.hypot(P.x-q.x,P.z-q.z))/40))}
   return Math.max(0,amt)}
+// Heat seekers and weather: infrared doesn't pass through cloud, and rain soaks it up. Can a seeker at A see a hot target at
+// B within range? Not if B is inside a cloud or a cloud is in the way; rain at either end (or halfway) cuts the range by up
+// to 75%. Used for your missiles and for the SAMs (which flares fool, so they're heat seekers too).
+function irClear(A,B,range){const r=Math.max(rainAt(A),rainAt(B),rainAt(tmpIR.lerpVectors(A,B,.5)));
+  if(A.distanceTo(B)>range*(1-.75*r)||cloudDepth(B)<1)return false;
+  for(let k=1;k<6;k++)if(cloudDepth(tmpIR.lerpVectors(A,B,k/6))<1)return false;
+  return true}
+const tmpIR=new T.Vector3(),tmpIR2=new T.Vector3();
 const FOG0={near:600,far:3000,col:new T.Color(0xd9e3ed)},FOG_RAIN=new T.Color(0x7d8690);let rainAmt=0;
 function updateRain(dt){rainTex.offset.y+=dt*1.6;   // streaks fall
   const target=dead?0:rainAt(cam.position);rainAmt+=(target-rainAmt)*(1-Math.exp(-3*dt));
@@ -817,7 +825,7 @@ function updateThreats(dt){
     const P=plane.position,f=new V(0,0,-1).applyQuaternion(plane.quaternion);
     for(const tg of targets){if(!tg.userData.ty.sam)continue;tg.userData.cd-=dt;
       const to=tg.position.clone().sub(P),d=to.length();
-      if(samTarget()&&tg.userData.cd<=0&&d<tg.userData.range*(craft.stealth||1)&&curAlt>=LOW_RADAR&&missiles.length<2&&to.normalize().dot(f)>.82){launch(tg);tg.userData.cd=(7+Math.random()*4)*fireGap()}}
+      if(samTarget()&&tg.userData.cd<=0&&d<tg.userData.range*(craft.stealth||1)&&curAlt>=LOW_RADAR&&missiles.length<2&&to.normalize().dot(f)>.82&&irClear(tmpIR2.copy(tg.position).setY(tg.position.y+8),P,tg.userData.range*(craft.stealth||1))){launch(tg);tg.userData.cd=(7+Math.random()*4)*fireGap()}}
     // AA guns track you all the time, but only open fire when you are within eyesight: under AA_RANGE,
     // nothing (hills, mountains) between you and the gun, and in front of you
     // (within about 50 degrees of the nose, under 1700 m away): 1.2s bursts, 10 rounds/s, then 4-6s pause
@@ -839,6 +847,7 @@ function updateThreats(dt){
       if(u.tgt&&u.tgt!==plane&&!dead&&u.fuel>0&&curAlt>=LOW_RADAR&&to.angleTo(u.v)<1.05){u.tgt=plane;u.minD=1e9;u.strain=0;msg('FLARES TOO EARLY: MISSILE RE-LOCKED');beep(1200,.3,.1)}}
     if(u.tgt&&u.tgt!==plane&&!flares.includes(u.tgt)){u.tgt=null;u.t=Math.min(u.t,1)}   // its flare burnt out
     if(u.tgt===plane&&!dead&&curAlt<LOW_RADAR){u.tgt=null;u.t=Math.min(u.t,2);msg('BELOW RADAR: MISSILE LOST LOCK')}
+    if(u.tgt===plane&&!dead&&(u.irT=(u.irT||0)-dt)<=0){u.irT=.2;if(!irClear(m.position,plane.position,3000)){u.tgt=null;u.t=Math.min(u.t,2);msg(cloudDepth(plane.position)<1?'IN CLOUD: MISSILE LOST LOCK':rainAt(plane.position)>0?'RAIN: MISSILE LOST LOCK':'CLOUD COVER: MISSILE LOST LOCK')}}   // heat seeker vs weather
     u.fuel-=dt;let sp=u.v.length();
     if(u.fuel>0)sp=Math.min(Math.max(MSPD,1.3*VMAX_KT/KT),sp+170*dt);   // (always faster than the fastest jet)
     else{sp=Math.max(60,sp-35*dt);u.v.y-=G*dt}   // motor burnt out: slows and drops
@@ -1173,8 +1182,8 @@ function updateSeeker(dt){mslCd-=dt;
   if(emp<0)mslTimer=regenT;else if(!dead&&(mslTimer-=dt)<=0){mslSt[emp].ok=1;if(cur.mslMeshes)cur.mslMeshes[emp].visible=!craft.internal;mslTimer=regenT}
   if(dead||!craft.msl||!mslReady()){lockTgt=null;lockT=0;seekTone(0);return}
   const P=plane.position,f=new V(0,0,-1).applyQuaternion(plane.quaternion),angTo=a=>aimPoint(a).sub(P).angleTo(f);
-  if(lockTgt&&(!tgtAlive(lockTgt)||angTo(lockTgt)>LOCK_CONE*1.5||aimPoint(lockTgt).distanceTo(P)>LOCK_RANGE*1.15||!lineOfSight(aimPoint(lockTgt),P))){lockTgt=null;lockT=0}   // hills block the seeker
-  if(!lockTgt){let best=null,ba=LOCK_CONE;for(const a of [...airs,...targets])if(tgtAlive(a)&&aimPoint(a).distanceTo(P)<LOCK_RANGE){const an=angTo(a);if(an<ba&&lineOfSight(aimPoint(a),P)){ba=an;best=a}}
+  if(lockTgt&&(!tgtAlive(lockTgt)||angTo(lockTgt)>LOCK_CONE*1.5||aimPoint(lockTgt).distanceTo(P)>LOCK_RANGE*1.15||!lineOfSight(aimPoint(lockTgt),P)||!irClear(P,aimPoint(lockTgt),LOCK_RANGE*1.15))){lockTgt=null;lockT=0}   // hills, cloud and rain block the seeker
+  if(!lockTgt){let best=null,ba=LOCK_CONE;for(const a of [...airs,...targets])if(tgtAlive(a)&&aimPoint(a).distanceTo(P)<LOCK_RANGE){const an=angTo(a);if(an<ba&&lineOfSight(aimPoint(a),P)&&irClear(P,aimPoint(a),LOCK_RANGE)){ba=an;best=a}}
     if(best){lockTgt=best;lockT=0}}
   if(lockTgt)lockT=Math.min(LOCK_TIME,lockT+dt);
   seekTone(lockTgt?(lockT>=LOCK_TIME?2:1):0)}
@@ -1198,6 +1207,7 @@ function updatePMissiles(dt){
         if(Math.random()<.7){u.decoy=made[0];u.tgt=null;tg=null;msg('ENEMY FLARES: MISSILE DECOYED')}else msg('ENEMY FLARES: STILL TRACKING')}}
     if(u.decoy&&flares.includes(u.decoy)){const des=u.decoy.position.clone().sub(m.position).normalize(),c=u.v.clone().normalize(),an=c.angleTo(des);
       if(an>1e-4)u.v.copy(c.lerp(des,Math.min(1,3.5*dt/an)).normalize());if(m.position.distanceTo(u.decoy.position)<12)u.t=-1}   // chases the flare, then bursts on it
+    if(tg&&(u.irT=(u.irT||0)-dt)<=0){u.irT=.2;const tp0=aimPoint(tg);if(!irClear(m.position,tp0,LOCK_RANGE)){u.tgt=null;tg=null;msg(cloudDepth(tp0)<1?'TARGET IN CLOUD: MISSILE LOST LOCK':rainAt(tp0)>0?'RAIN: MISSILE LOST LOCK':'CLOUD IN THE WAY: MISSILE LOST LOCK')}}   // weather can break the lock
     if(tg&&u.t<8.85){const tp=aimPoint(tg);const dg=m.position.distanceTo(tp);if(tg.userData.air)tp.addScaledVector(tg.userData.v,Math.min(3,dg/sp));   // lead a moving target
       else tp.y+=Math.min(80,dg*.08);   // loft over ground targets, so it doesn't skim into ridges on the way
       const des=tp.sub(m.position).normalize(),cur_=u.v.clone().normalize(),ang=cur_.angleTo(des);if(ang>1e-4)u.v.copy(cur_.lerp(des,Math.min(1,3.5*dt/ang)).normalize())}
