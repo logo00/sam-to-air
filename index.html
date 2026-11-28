@@ -573,32 +573,31 @@ function tone(freq,dur,vol,type,delay=0){if(!AC)return;const o=AC.createOscillat
 const sndBoom=(pos,size)=>{const v=Math.min(1,size/40)*Math.min(1,250/Math.max(1,cam.position.distanceTo(pos)));
   noiseHit(1.4,.9*v,1500,50,'lowpass');tone(55,.8,.6*v,'sine')};
 const sndScore=m=>{const f=520*(1+.12*(m-1));tone(f,.15,.15,'triangle');tone(f*1.5,.3,.15,'triangle',.09)};
-// ---- Menu theme: an original 8-bar chiptune loop (A minor, 112 bpm): square-wave lead, triangle bass bouncing
-// between octaves, a noise hi-hat on the off-beats and a little kick. Plays only on the menu / leaderboard screens,
-// fades out when you take off, and follows the Sound setting (it goes through the master volume).
-const MUS_E8=60/112/2;   // one eighth note, in seconds
-const MUS_LEAD=[ // 64 eighth notes (MIDI numbers, 0 = rest / hold)
-  69,0,72,76, 74,72,69,0,   65,0,69,72, 74,72,69,67,   67,0,72,76, 79,0,76,74,   74,0,71,67, 69,71,74,0,
-  76,0,76,74, 72,0,69,72,   77,0,76,74, 72,0,69,0,     76,74,72,74, 76,0,79,0,  81,0,76,0, 69,0,0,0];
-const MUS_BASS=[45,41,48,43,45,41,48,45];   // one root per bar: Am F C G Am F C Am
-let musOn=false,musNext=0,musStep=0,musG=null,musTimer=null;
+// ---- Menu music: public-domain British and American military marches, played the way an old PC speaker would: one
+// square-wave voice, each note switched hard on and off (no fades, no chords), with a hair of silence between notes.
+// A random march each time the menu music starts (never the same one twice running), then another after a short pause.
+// Plays only on the menu / leaderboard screens and follows the Sound setting (it goes through the master volume).
+// Tunes are "NOTE:LEN" tokens: scientific pitch (or R for a rest), length in sixteenth notes.
+const MARCH_DATA=[
+  ['Yankee Doodle',120,`C5:2 C5:2 D5:2 E5:2 C5:2 E5:2 D5:2 G4:2 C5:2 C5:2 D5:2 E5:2 C5:4 B4:4 C5:2 C5:2 D5:2 E5:2 F5:2 E5:2 D5:2 C5:2 B4:2 G4:2 A4:2 B4:2 C5:4 C5:4
+    A4:2 B4:2 A4:2 G4:2 A4:2 B4:2 C5:4 G4:2 A4:2 G4:2 F4:2 E4:4 D4:4 A4:2 B4:2 A4:2 G4:2 A4:2 B4:2 C5:2 A4:2 G4:2 C5:2 B4:2 D5:2 C5:4 C5:4`]];
+const MARCHES=MARCH_DATA.map(([name,bpm,txt])=>({name,s16:60/bpm/4,notes:txt.trim().split(/\s+/).map(tk=>{const [n,l]=tk.split(':'),m=/^([A-G])(#|b)?(\d)$/.exec(n);
+  return [m?12*(+m[3]+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]=='#'?1:m[2]=='b'?-1:0):0,+l]})}));
+let musOn=false,musNext=0,musIdx=0,musTune=null,musLast=-1,musG=null,musOsc=null,musTimer=null;
 const mtof=m=>440*2**((m-69)/12);
-function musNote(f,t,d,type,vol){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(musG);o.start(t);o.stop(t+d+.02)}
-function musHit(t,kick){if(kick){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);
-    g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(musG);o.start(t);o.stop(t+.18);return}
-  const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=NB;f.type='highpass';f.frequency.value=7000;
-  g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);n.connect(f).connect(g).connect(musG);n.start(t,Math.random());n.stop(t+.06)}
-function musTick(){if(!AC||!musOn)return;
-  while(musNext<AC.currentTime+.25){const i=musStep%64,m=MUS_LEAD[i];
-    if(m){let len=1;while(len<4&&i+len<64&&!MUS_LEAD[i+len]&&(i+len)%8)len++;musNote(mtof(m),musNext,MUS_E8*len*.92,'square',.045)}   // a note holds through the rests after it
-    musNote(mtof(MUS_BASS[i>>3]+(i%2?12:0)),musNext,MUS_E8*.8,'triangle',.12);
-    if(i%2)musHit(musNext,false);if(i%4==0)musHit(musNext,true);
-    musNext+=MUS_E8;musStep++}}
-function music(on){if(!AC||on===musOn)return;if(!musG){musG=AC.createGain();musG.gain.value=0;musG.connect(master)}
-  musOn=on;clearInterval(musTimer);
-  if(on){musNext=AC.currentTime+.1;musStep=0;musTimer=setInterval(musTick,50);musG.gain.cancelScheduledValues(AC.currentTime);musG.gain.setTargetAtTime(.8,AC.currentTime,.4)}
-  else musG.gain.setTargetAtTime(0,AC.currentTime,.12)}
+function musPick(){let i;do i=Math.floor(Math.random()*MARCHES.length);while(MARCHES.length>1&&i===musLast);musLast=i;musTune=MARCHES[i];musIdx=0}
+function musTick(){if(!AC||!musOn)return;const f=musOsc.frequency,g=musG.gain;
+  while(musNext<AC.currentTime+.3){
+    if(musIdx>=musTune.notes.length){musPick();g.setValueAtTime(0,musNext);musNext+=1.2;continue}   // a short pause, then another march
+    const [m,l]=musTune.notes[musIdx++],d=l*musTune.s16;
+    if(m){f.setValueAtTime(mtof(m),musNext);g.setValueAtTime(.05,musNext);g.setValueAtTime(0,musNext+Math.max(.03,d-.012))}   // on, then off just before the next note
+    else g.setValueAtTime(0,musNext);
+    musNext+=d}}
+function music(on){if(!AC||on===musOn)return;musOn=on;clearInterval(musTimer);
+  if(on){musG=AC.createGain();musG.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6000;   // just takes the edge off the aliasing
+    musOsc=AC.createOscillator();musOsc.type='square';musOsc.connect(musG).connect(lp).connect(master);musOsc.start();
+    musPick();musNext=AC.currentTime+.15;musTimer=setInterval(musTick,50);musTick()}
+  else{const o=musOsc,g=musG;g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(0,AC.currentTime);o.stop(AC.currentTime+.05);musOsc=musG=null}}
 
 // Explosions: an orange ball that swells and fades
 const fx=[],fxGeo=new T.IcosahedronGeometry(1,1);   // one shared shape for every explosion / spark / smoke puff
