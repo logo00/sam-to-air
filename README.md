@@ -23,6 +23,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Scoring multipliers that run out: kill sprees (up to x8, reset after 6 s without a kill), long shots (+0.5x) and sniper shots over 1.5 km (+1x), upside-down kills (+1x) and low passes (+0.5x), each lasting 10-15 s. Homing-missile kills score plain points with no bonuses.
 - An original chiptune theme on the menu.
 - Military targets: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
+- Each session starts by asking for your 3-letter initials (filled in with your last ones, so it's one tap). They're used on the leaderboard and shown to other co-op players.
 - A top-10 leaderboard with 3-letter initials (stored on this device). A run ends when you crash.
 - Four difficulties:
   - **Fun mode:** nothing shoots back.

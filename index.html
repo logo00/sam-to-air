@@ -1358,19 +1358,21 @@ function lbShow(st){lbOpen=st;lbEl.hidden=false;
     clearTimeout(st.timer);tick();return}
   if(st.adwait){lbEl.innerHTML='<div><h2>LOADING AD...</h2></div>';return}
 
-  if(st.entry){lbEl.innerHTML=`<div><h2>NEW HIGH SCORE</h2><div>${st.s} POINTS   ${CRAFT_SHORT[st.c]}   ${MODE_SHORT[st.m]}</div><div class="sub">ENTER YOUR INITIALS</div><div class="ini">`+
+  if(st.entry){lbEl.innerHTML=(st.hello?'<div><h2>WELCOME, PILOT</h2><div>Your initials go on the leaderboard and show other players who you are</div>':`<div><h2>NEW HIGH SCORE</h2><div>${st.s} POINTS   ${CRAFT_SHORT[st.c]}   ${MODE_SHORT[st.m]}</div>`)+'<div class="sub">ENTER YOUR INITIALS</div><div class="ini">'+
       st.letters.map((c,i)=>`<div><button data-u="${i}" aria-label="Letter ${i+1} up">▲</button><span data-p="${i}" class="${i==st.pos?'cur':''}">${c}</span><button data-d="${i}" aria-label="Letter ${i+1} down">▼</button></div>`).join('')+
-      `</div><button data-a="save"><b>ENTER</b>  SAVE</button> <button data-a="skip">SKIP</button><div class="sub">Type letters, or tap ▲ ▼</div></div>`;return}
+      `</div><button data-a="save"><b>ENTER</b>  ${st.hello?'OK':'SAVE'}</button>${st.hello?'':' <button data-a="skip">SKIP</button>'}<div class="sub">Type letters, or tap ▲ ▼</div></div>`;return}
   const a=lbLoad();
   const low=a.length>=LB_N?Math.floor(a[a.length-1].s):0;
   lbEl.innerHTML=`<div><h2>LEADERBOARD</h2>${st.final!=null?`<div class="sub">YOU SCORED ${st.final}${a.length>=LB_N&&st.final<=low?`   TOP 10 NEEDS ${low+1}`:''}</div>`:''}${lbSrc=='online'?'<div class="sub">SHARED BOARD: EVERYONE PLAYING</div>':lbSrc=='cached'?'<div class="sub">SHARED BOARD: UPDATING...</div>':lbSrc=='offline'?`<div class="sub">OFFLINE: SHOWING THIS DEVICE ONLY${pendLoad().length?`<br>${pendLoad().length} SCORE${pendLoad().length>1?'S':''} WILL UPLOAD WHEN BACK ONLINE`:''}</div>`:''}<table><tr><th>#</th><th>NAME</th><th>SCORE</th><th>PLANE</th><th>LEVEL</th><th></th></tr>`+
     (a.length?a.map((e,i)=>`<tr class="${e.d===st.me?'me':''}"><td>${i+1}</td><td>${e.n}</td><td>${Math.floor(e.s)}</td><td>${CRAFT_SHORT[e.c]||''}</td><td>${MODE_SHORT[e.m]||''}</td><td>${e.d===st.me?'◀ YOU':''}</td></tr>`).join('')
       :'<tr><td colspan="6">No scores yet. Your run ends when you crash.</td></tr>')+`</table><button data-a="close"><b>ENTER</b>  CLOSE</button></div>`}
-function lbClose(){const after=dead&&lbOpen&&!lbOpen.cont&&!lbOpen.adwait;lbOpen=null;lbEl.hidden=true;lbEl.innerHTML='';
+function lbClose(){const after=dead&&lbOpen&&!lbOpen.cont&&!lbOpen.adwait&&!lbOpen.hello;lbOpen=null;lbEl.hidden=true;lbEl.innerHTML='';
   if(after&&AdMob&&interReady&&runsSinceAd>=ADS_EVERY){runsSinceAd=0;playAd('interstitial')}}   // app: a full-screen ad every few finished runs
 function contNo(st){clearTimeout(st.timer);runsSinceAd++;lbOpenBoard(st.final)}
 async function contWatch(st){clearTimeout(st.timer);lbShow({adwait:true});if(await playAd('rewarded'))continueRun();else{runsSinceAd++;lbOpenBoard(st.final)}}
-async function lbSave(){const st=lbOpen,n=st.letters.join(''),e={n,s:Math.floor(st.s),c:st.c,m:st.m,d:Date.now()},a=lbLocal();a.push(e);a.sort((x,y)=>y.s-x.s);
+// At the start of each session the game asks for your initials (filled in with the last ones used, so it's one tap).
+function setInitials(n){lastIni=n;try{localStorage.setItem('samToAirInitials',n)}catch(e){}if(MP.ch)MP.ch.track({n,t:MP.joinT}).catch(()=>{})}
+async function lbSave(){const st=lbOpen,n=st.letters.join('');if(st.hello){setInitials(n);return lbClose()}const e={n,s:Math.floor(st.s),c:st.c,m:st.m,d:Date.now()},a=lbLocal();a.push(e);a.sort((x,y)=>y.s-x.s);
   try{localStorage.setItem(LB_KEY,JSON.stringify(a.slice(0,LB_N)));localStorage.setItem('samToAirInitials',n)}catch(err){}lastIni=n;   // always kept on this device too
   lbList=lbClean([...lbList,e]);const view={me:e.d};lbShow(view);   // show it straight away, then upload and refresh
   if(!(await lbPost(e)))pendSave([...pendLoad(),e]);await lbFetch();if(!lbList.some(x=>x.d===e.d))lbList=lbClean([...lbList,e]);
@@ -1384,7 +1386,7 @@ function lbKey(e){const st=lbOpen,key=e.key;e.preventDefault();if(e.repeat&&!key
   else if(key=='Backspace')st.pos=Math.max(0,st.pos-1);
   else if(key=='ArrowUp')lbCycle(st.pos,1);else if(key=='ArrowDown')lbCycle(st.pos,-1);
   else if(key=='ArrowLeft')st.pos=Math.max(0,st.pos-1);else if(key=='ArrowRight')st.pos=Math.min(2,st.pos+1);
-  else if(key=='Enter')return lbSave();else if(key=='Escape')return lbShow({final:st.s});else return;
+  else if(key=='Enter')return lbSave();else if(key=='Escape'){if(!st.hello)lbShow({final:st.s});return}else return;
   lbShow(st)}
 lbEl.addEventListener('click',e=>{const b=e.target.closest('button,span[data-p]');if(!b||!lbOpen)return;const ds=b.dataset;
   if(ds.u)lbCycle(+ds.u,1);else if(ds.d)lbCycle(+ds.d,-1);else if(ds.p)lbOpen.pos=+ds.p;
@@ -1454,6 +1456,7 @@ pauseEl.addEventListener('pointerdown',e=>{e.preventDefault();setPause(false)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
 reset(0);dead=1;crashEl.style.display='grid';   // start on the difficulty screen
 let coopPref=null;try{coopPref=localStorage.getItem('samToAirCoop')}catch(e){}if(coopPref!=='0')mpGoOnline();   // online co-op is the default, unless you picked single
+lbShow({entry:true,hello:true,letters:[...lastIni],pos:0});   // ask for initials at the start of the session
 document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getElementById('bH').onclick=()=>{initAudio();reset(1)};document.getElementById('bX').onclick=()=>{initAudio();reset(2)};document.getElementById('bE').onclick=()=>{initAudio();reset(3)};
 
 (function loop(t){
