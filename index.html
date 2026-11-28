@@ -729,13 +729,16 @@ try{setPalette(localStorage.getItem('samToAirColours')=='1',true)}catch(e){setPa
 // random numbers (so every player sees the same ones; Hard / Expert turn some into SAM and AA sites). A destroyed
 // site's id goes into deadSites and it stays gone (for the run; in a co-op room, for the whole room session).
 const deadSites=new Set();
+// Enemy territory: a slow noise field marks out large areas (a few km across, roughly 1 tile in 8) where each tile has up
+// to 4 sites instead of 2, nearly all bases and radar stations (and in Hard / Expert, some of them SAM and AA sites).
+const milZone=(x,z)=>vn(x/3500+700,z/3500+700)>.77;
 // Where a tile's sites go: decided from the tile's own repeatable random numbers (the same in every mode, so roads can lead
 // to them); Hard / Expert then turn some of them into SAM and AA sites.
-function sitePlan(ix,iz){const out=[],tw=townFor(ix,iz);
-  for(let k=0;k<2;k++){const R=(a,b)=>hs(ix*3.71+k*11.13+a,iz*5.37+k*7.77+b);
-    if(R(0,0)>(k?.14:.38))continue;
-    let r=R(1,1),ty=TYPES[0];for(const T_ of TYPES){if(r<T_.p){ty=T_;break}r-=T_.p}
-    let x,z,h,found=false;for(let tr=0;tr<(ty.strip?24:14)&&!found;tr++){   // look for a spot in this tile that suits it
+function sitePlan(ix,iz){const out=[],tw=townFor(ix,iz),zone=milZone((ix+.5)*TILE,(iz+.5)*TILE);
+  for(let k=0;k<(zone?4:2);k++){const R=(a,b)=>hs(ix*3.71+k*11.13+a,iz*5.37+k*7.77+b);
+    if(R(0,0)>(zone?[.95,.85,.75,.6][k]:k?.14:.38))continue;
+    let r=R(1,1),ty=TYPES[0];if(zone)ty=r<.5?TYPES[0]:r<.9?TYPES[1]:TYPES[2];else for(const T_ of TYPES){if(r<T_.p){ty=T_;break}r-=T_.p}   // enemy territory: mostly bases and radars
+    let x,z,h,found=false;for(let tr=0;tr<(ty.strip?24:zone?40:14)&&!found;tr++){   // look for a spot in this tile that suits it (harder in enemy territory)
       x=(ix+.08+R(3+tr,5)*.84)*TILE;z=(iz+.08+R(4,6+tr)*.84)*TILE;h=groundAt(x,z);
       if(h<15||h>180||!siteOk(ty,x,z)||out.some(o=>Math.hypot(o.x-x,o.z-z)<160))continue;
       if(tw&&Math.hypot(x-tw.cx,z-tw.cz)<tw.r+70)continue;found=true}
@@ -847,6 +850,9 @@ function startRaid(tw,ix,iz){const road=roadFor(ix,iz),opts=['plane'];if(airEra(
     const h=Math.atan2(tw.cz-z,tw.cx-x);Object.assign(g.userData,{ty,air:true,hp:ty.hp,v:new V(Math.cos(h),0,Math.sin(h)).multiplyScalar(ty.spd),wp:null,burst:0,cd:2,shotAcc:0,puff:0,raid,raidPh:Math.random()*6.3});
     g.traverse(o=>o.castShadow=true);scene.add(g);airs.push(g);raid.units.push(g);raid.limit=2300/ty.spd+60}
   msg('FRIENDLY VILLAGE UNDER ATTACK!\nDESTROY THE RAIDERS FOR 3x POINTS');tone(660,.25,.15,'square');tone(520,.25,.15,'square',.3);tone(660,.25,.15,'square',.6)}
+let inZone=false,zoneT=0;
+function updateZoneMsg(dt){if(dead||(zoneT-=dt)>0)return;zoneT=1;const z=milZone(plane.position.x,plane.position.z);
+  if(z!==inZone){inZone=z;msg(z?'ENTERING ENEMY TERRITORY\nMORE BASES AND RADARS':'LEAVING ENEMY TERRITORY')}}
 function updateRaid(dt){
   if(dead){if(raid)endRaid('');return}
   if(!raid){if((raidCd-=dt)>0)return;raidCd=8;const P=plane.position;let best_=null,bd=1800,bi=0,bk=0;   // look for a town close by
@@ -1173,7 +1179,7 @@ function spawnAir(){if(dead)return;const P0=plane.position;
   const nf=cnt('f'),ty=nf<maxF?AIRTYPES[era]:era=='jet'&&cnt('heli')<(mode===3?1:3)?AIRTYPES.heli:cnt('zep')<1?AIRTYPES.zep:null;if(!ty)return;
   const a=Math.random()*Math.PI*2,d=1800+Math.random()*1200,x=P0.x+Math.cos(a)*d,z=P0.z+Math.sin(a)*d;
   const fighter=!ty.zep&&!ty.heli,room=maxF-nf+(mode===3?0:1),size=fighter&&room>=3&&Math.random()<.4?Math.min(room,3+(Math.random()<.5)):1;   // (Easy never goes over its 3)   // sometimes a squadron of 3-4
-  const h=size>1?Math.atan2(P0.z-z,P0.x-x)+(Math.random()-.5)*1.2:Math.random()*Math.PI*2,y0=ty.heli?H(x,z)+60+Math.random()*60:Math.max(H(x,z),curAltGround())+(ty.zep?500+Math.random()*500:300+Math.random()*600);   // squadrons head your way
+  const h=size>1?Math.atan2(P0.z-z,P0.x-x)+(Math.random()-.5)*1.2:Math.random()*Math.PI*2,y0=ty.heli?H(x,z)+60+Math.random()*60:Math.max(H(x,z),curAltGround())+(ty.zep?500+Math.random()*500:180+Math.random()*600);   // squadrons head your way
   const sq=size>1?{lead:null,t:20+Math.random()*25,broken:false}:null,fw=new V(Math.cos(h),0,Math.sin(h)),rt=new V(-fw.z,0,fw.x);
   for(let k=0;k<size;k++){const slot=k?{b:45*Math.ceil(k/2),s:(k%2?-1:1)*40*Math.ceil(k/2),u:(k>2?8:0)}:null;   // a V: wingmen 45 m back and 40 m out per step
     const g=new T.Group();ty.make(g);g.position.set(x,y0,z);if(slot)g.position.addScaledVector(fw,-slot.b).addScaledVector(rt,slot.s).y+=slot.u;
@@ -1228,7 +1234,7 @@ function updateAir(dt){const P=plane.position;
     else if(u.raid){const tw=u.raid.tw,an=gameMs/1000*.25+u.raidPh;   // circle over the village
       des=new V(tw.cx+Math.cos(an)*350,H(tw.cx,tw.cz)+(ty.heli?70:220),tw.cz+Math.sin(an)*350).sub(a.position).normalize()}
     else{if(!u.wp||a.position.distanceTo(u.wp)<300){const an=Math.random()*Math.PI*2,r=500+Math.random()*1500;
-        u.wp=new V(P.x+Math.cos(an)*r,0,P.z+Math.sin(an)*r);u.wp.y=H(u.wp.x,u.wp.z)+(ty.zep?600:ty.heli?80:350+Math.random()*500)}
+        u.wp=new V(P.x+Math.cos(an)*r,0,P.z+Math.sin(an)*r);u.wp.y=H(u.wp.x,u.wp.z)+(ty.zep?600:ty.heli?80:130+Math.random()**1.5*520)}   // fighters patrol low as well as high
       des=u.wp.clone().sub(a.position).normalize()}
     if(!ty.zep&&!dead){const r=a.position.clone().sub(P),vr=u.v.clone().sub(vel),vv=vr.lengthSq();   // don't fly into the player: if the closest
       if(vv>1){const tc=-r.dot(vr)/vv,look=mode===3?4:2.5,miss=mode===3?120:70;                        // approach in the next few seconds is too
@@ -1237,16 +1243,17 @@ function updateAir(dt){const P=plane.position;
     let gmax=H(a.position.x,a.position.z);for(const s_ of [1,2,3,4,6]){const q=a.position.clone().addScaledVector(dir,ty.spd*s_);gmax=Math.max(gmax,H(q.x,q.z))}
     const clear=a.position.y-gmax;   // height above the highest ground from here to 6 s ahead
     if(ty.heli)des.y=0;   // helicopters steer flat; their height is handled below
-    else if(clear<250)des.y=Math.max(des.y,clear<120?.95:.7);   // stay clear of the ground (steeper the closer it is)
+    const floor=ty.zep?250:110;   // fighters will come down to about 110 m over the highest ground ahead (zeppelins stay high)
+    if(!ty.heli&&clear<floor)des.y=Math.max(des.y,clear<floor*.5?.95:.7);   // stay clear of the ground (steeper the closer it is)
     if(!ty.heli){   // limit how steeply it climbs or dives, keeping the heading (a plain clamp + normalize could still point it straight down)
-      const sy=ty.zep?Math.max(-.1,Math.min(.1,des.y)):Math.max(-.4,Math.min(clear<250?.95:.5,des.y));let hx=des.x,hz=des.z,hl=Math.hypot(hx,hz);
+      const sy=ty.zep?Math.max(-.1,Math.min(.1,des.y)):Math.max(-.4,Math.min(clear<floor?.95:.5,des.y));let hx=des.x,hz=des.z,hl=Math.hypot(hx,hz);
       if(hl<1e-3){hx=dir.x;hz=dir.z;hl=Math.hypot(hx,hz)||1}const c=Math.sqrt(1-sy*sy)/hl;des.set(hx*c,sy,hz*c)}
     des.normalize();
     // turn the heading and the climb angle separately (a straight blend toward a target behind it would swing it
     // through a vertical loop, often straight at the ground); pull harder when the ground is close
     let hd=Math.atan2(dir.z,dir.x),pt=Math.asin(Math.max(-1,Math.min(1,dir.y)));
     const dh=((Math.atan2(des.z,des.x)-hd+Math.PI*3)%(Math.PI*2))-Math.PI,pd=Math.asin(Math.max(-1,Math.min(1,des.y)))-pt,tr=ty.turn*dt*(wing?1.6:1);
-    hd+=Math.max(-tr,Math.min(tr,dh));pt+=Math.max(-tr*(clear<150&&!ty.zep?2.5:1.2),Math.min(tr*(clear<150&&!ty.zep?2.5:1.2),pd));
+    hd+=Math.max(-tr,Math.min(tr,dh));pt+=Math.max(-tr*(clear<80&&!ty.zep?2.5:1.2),Math.min(tr*(clear<80&&!ty.zep?2.5:1.2),pd));
     dir.set(Math.cos(pt)*Math.cos(hd),Math.sin(pt),Math.cos(pt)*Math.sin(hd));const ang=Math.abs(dh),side=dh;
     u.v.copy(dir).multiplyScalar(ty.spd*spdK);
     if(ty.heli){const gh=H(a.position.x,a.position.z);let want=gh;for(const dd of [60,140,240,360]){const q=a.position.clone().addScaledVector(dir,dd);want=Math.max(want,H(q.x,q.z))}want+=90;   // hug the terrain:
@@ -1813,7 +1820,7 @@ updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
   for(let i=targets.length-1;i>=0;i--){const tg=targets[i];tg.userData.mk.rotation.y+=2*dt;if(tg.userData.spin)tg.userData.spin.rotation.y+=1.2*dt;
   }
   const hoopDist=updateHoops(t/1000);
-  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateRaid(dt);drawAirBrackets();
+  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateRaid(dt);updateZoneMsg(dt);drawAirBrackets();
   if(!dead)gameMs+=dt*1000;if(gameMs-lastKill>COMBO)mult=1;for(let i=bonuses.length-1;i>=0;i--)if(bonuses[i].until<=gameMs)bonuses.splice(i,1);   // spree and bonuses run out
   const cl=Math.max(0,1-(gameMs-lastKill)/COMBO),bs=bonusSum(),tm=mult*(1+bs);
   if(!dead&&mode)rankUp(dt);   // Easy, Hard and Expert: one rank point per second you stay alive (none in Fun mode)
