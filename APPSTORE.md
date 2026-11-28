@@ -37,7 +37,9 @@ The game is ready to be packaged as an iPhone and iPad app. This guide covers ev
    - the **Rewarded** ad unit ID, which looks like `ca-app-pub-1234567890123456/1234567890`,
    - the **Interstitial** ad unit ID.
 
-   I'll put them in `index.html` (`AD_IDS`, and set `AD_TESTING=false`) and in `ios/App/App/Info.plist` (`GADApplicationIdentifier`).
+   I'll put them in `index.html` (`AD_IDS`) and in `ios/App/App/Info.plist` (`GADApplicationIdentifier`). `AD_TESTING` stays true (test ads) for TestFlight and is switched off for the build you submit.
+
+   **Done so far:** App ID `ca-app-pub-6175761832761721~7878757808` and the interstitial unit `ca-app-pub-6175761832761721/6267786520` are in. The rewarded unit is still to come.
 5. Under **Privacy & messaging**, create a **European regulations (GDPR)** message for the app. This is the consent form the game shows in Europe.
 6. **Optional, but it helps earnings:** an `app-ads.txt` file. It has to sit at the root of the website you list as the developer site. For a GitHub Pages user site, that means creating a repo named `logo00.github.io` containing `app-ads.txt`. I can do this once you've decided on the developer website.
 
