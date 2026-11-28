@@ -375,7 +375,7 @@ const CRAFT={
          stealth:.6,internal:1,msl:{label:'AIM-9X',rails:[[-1.5,-.3,-.6],[1.5,-.3,-.6]]},
          bombs:[-.45,.45].flatMap(x=>[-.4,.5,1.4,2.3].map(z=>['gbu39',x,-.55,z,0]))},   // 8 GBU-39 small-diameter bombs
   // UFO: 10 kt to Mach 2 (throttle sets the speed), very agile, laser only, flies for 60 s per run (see UFO_TIME)
-  ufo:  {name:'UFO',build:buildUFO,ufo:1,laser:1,stall:1,flapStall:1,vmax:1333,vne:2000,thrust:10,gmax:40,pitch:1.3,roll:2.2,yaw:1.1,ctlResp:3,spool:2,flaps:0,brakes:0,
+  ufo:  {name:'UFO',build:buildUFO,ufo:1,laser:1,stall:1,flapStall:1,vmax:1333,vne:2000,thrust:10,gmax:40,pitch:1.82,roll:3.08,yaw:1.54,ctlResp:4.2,spool:2,flaps:0,brakes:0,
          guns:[],converge:0,heatT:2.2,hullHit:6,gunHz:0,engHz:70,engWave:'sine',dial:1500,bombs:[]}};
 const built={};let craft,craftId,cur;const muzzleIdx=[0,0],gunAccs=[0,0],lastGunSnd=[0,0],ammo=[Infinity,Infinity];
 // Difficulty: mode 0 = Fun mode (nothing shoots back), 1 = Hard (SAMs, AA guns, hull damage, flares), 2 = Expert (Hard + limited ammo).
