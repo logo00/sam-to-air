@@ -8,7 +8,7 @@
 ENEMY LOCK = an enemy has you in its sights: turn away. Missiles: turn hard, go low, or flare under 900 m
 Golden hoops repair you (and reload + refuel in Expert). Shoot down planes, helicopters, zeppelins
 Kill sprees (up to x8), long and sniper shots, upside-down and low kills give multipliers that run out. Missiles: no bonuses
-Menu: <b>1-6</b> aircraft, <b>C</b> co-op room, <b>F H X</b> difficulty   <b>L</b> leaderboard   <b>P</b> pause   <b>M</b> sound   <b>0</b> colours for Sam</div><div id="c"><div><img id="logo" src="logo-512.jpg" width="120" height="120" alt="Sam to Air Flight Sim logo"><div id="cT">SAM TO AIR<br> FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10<span class="lg"> Warthog</span></button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  <span class="lg">Sopwith </span>Camel</button> <button data-c="f22"><b>4</b>  F-22<span class="lg"> Raptor</span></button> <button data-c="ufo"><b>5</b>  UFO<span class="lg"> (1 minute)</span></button> <button data-c="wright"><b>6</b>  Wright<span class="lg"> Flyer</span></button></div><div id="mpSt" hidden></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>F</b>  Fun mode</button> <button id="bH"><b>H</b>  Hard: SAMs + AA guns</button> <button id="bX"><b>X</b>  Expert: + real ammo, fuel</button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button> <button id="oMP"><b>C</b>  Players: single</button></div></div></div><div id="lb" hidden></div>
+Menu: <b>1-6</b> aircraft, <b>C</b> online co-op, <b>F H X</b> difficulty   <b>L</b> leaderboard   <b>P</b> pause   <b>M</b> sound   <b>0</b> colours for Sam</div><div id="c"><div><img id="logo" src="logo-512.jpg" width="120" height="120" alt="Sam to Air Flight Sim logo"><div id="cT">SAM TO AIR<br> FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10<span class="lg"> Warthog</span></button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  <span class="lg">Sopwith </span>Camel</button> <button data-c="f22"><b>4</b>  F-22<span class="lg"> Raptor</span></button> <button data-c="ufo"><b>5</b>  UFO<span class="lg"> (1 minute)</span></button> <button data-c="wright"><b>6</b>  Wright<span class="lg"> Flyer</span></button></div><div id="mpSt" hidden></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>F</b>  Fun mode</button> <button id="bH"><b>H</b>  Hard: SAMs + AA guns</button> <button id="bX"><b>X</b>  Expert: + real ammo, fuel</button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button> <button id="oMP"><b>C</b>  Players: single</button></div></div></div><div id="lb" hidden></div>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const V=T.Vector3,UP=new V(0,1,0),SUN=new V(.5,.4,-.6).normalize();
@@ -251,7 +251,7 @@ function updateHoops(now){nearestHoop=null;let best=1e9;const P=plane.position;
     if(d>200||dead){h.side=null;continue}
     hoopLocal.copy(P);h.m.worldToLocal(hoopLocal);const side=Math.sign(hoopLocal.z);
     if(ready&&h.side!==null&&side!==h.side&&Math.hypot(hoopLocal.x,hoopLocal.y)<HOOP_R-3){
-      h.used=now;hull=100;fuel=1;flaresLeft=flareMax();heat=0;overheat=false;refillAmmo();const hp=bonus(50);score+=hp;msg((mode===2?'REPAIRED, RELOADED + REFUELED  +':'REPAIRED  +')+hp);
+      h.used=now;hull=100;fuel=1;flaresLeft=flareMax();heat=0;overheat=false;refillAmmo();const hp=50;score+=hp;msg((mode===2?'REPAIRED, RELOADED + REFUELED  +':'REPAIRED  +')+hp);
       tone(600,.25,.15,'triangle');tone(900,.4,.15,'triangle',.12)}
     h.side=side}
   return best}
@@ -445,7 +445,7 @@ onkeydown=e=>{initAudio();if(e.key==='Tab')e.preventDefault();if(lbOpen){lbKey(e
   if(++keysPressed==3)document.getElementById('i').style.opacity=0;
   if(kk=='m')toggleSound();
   if(kk=='f'&&craft.flaps&&!dead)flapOn^=1;if(kk=='b'&&craft.brakes)brkOn^=1;if(kk=='0'){setPalette(!cbMode);updateOpts()}
-  if(dead){if(dying)return;if(kk=='l')lbOpenBoard();if(kk=='c')openRoomPanel();if(kk>='1'&&kk<='6')setCraft(['a10','spit','camel','f22','ufo','wright'][kk-1]);if(kk=='f'||kk=='n')reset(0);if(kk=='h')reset(1);if(kk=='x')reset(2);return}   // pick difficulty to (re)start
+  if(dead){if(dying)return;if(kk=='l')lbOpenBoard();if(kk=='c')toggleOnline();if(kk>='1'&&kk<='6')setCraft(['a10','spit','camel','f22','ufo','wright'][kk-1]);if(kk=='f'||kk=='n')reset(0);if(kk=='h')reset(1);if(kk=='x')reset(2);return}   // pick difficulty to (re)start
   if(kk=='q'&&craft.semi)fireSemi();if(kk=='e')dropFlares();if(kk=='g')dropBomb();if(kk=='r')fireMissile();   // Q (gun) is read while held, in the game loop
 };onkeyup=e=>k[e.key.toLowerCase()]=0;
 // World scale: 1 unit = 1 metre, time is real time, so speeds are m/s and G is real gravity.
@@ -792,7 +792,7 @@ function updateThreats(dt){
       if(u.tgt===plane){const d=m.position.distanceTo(plane.position);u.minD=Math.min(u.minD,d);
         // evade: it overshoots you, or you keep up a hard turn (over 0.35 rad/s, about 5 g at cruise) for ~0.5s while it is within 600 m
         u.strain=d<600&&turnRate>.35?(u.strain||0)+dt:Math.max(0,(u.strain||0)-dt);
-        if(u.strain>.5||u.minD<130&&d>u.minD+40){u.tgt=null;u.t=Math.min(u.t,1.5);const mp=bonus(50);score+=mp;msg('MISSILE EVADED  +'+mp)}}}
+        if(u.strain>.5||u.minD<130&&d>u.minD+40){u.tgt=null;u.t=Math.min(u.t,1.5);const mp=50;score+=mp;msg('MISSILE EVADED  +'+mp)}}}
     u.v.setLength(sp);m.position.addScaledVector(u.v,dt);m.lookAt(m.position.clone().add(u.v));
     if((u.puff-=dt)<0){u.puff=.04;const p=explode(m.position,8,0xdddddd,true);p.material.opacity=.5}   // smoke trail
     let boomHere=u.t<0||m.position.y<H(m.position.x,m.position.z);
@@ -805,15 +805,14 @@ function updateThreats(dt){
     u.v.y-=G*.4*dt;u.v.multiplyScalar(1-.5*dt);fl.position.addScaledVector(u.v,dt);fl.scale.setScalar(.8+Math.random()*.7);
     if(u.t<0){scene.remove(fl);flares.splice(i,1)}}
 }
-// Run rank: the further you get in a run, the more everything is worth. You earn rank points for staying alive
-// (1 per second) and for kills (10 each); every RANK_STEP points you go up a rank, which adds +25% to every score and
-// bonus from then on (rank 5 = x2, rank 9 = x3, ...) and pays a rank-up bonus that grows with each rank (250 x rank).
+// Run rank: a milestone, not a multiplier. You earn rank points for staying alive (1 per second) and for kills (10 each);
+// every RANK_STEP points you go up a rank, which pays a one-off rank bonus that grows each time (250 x rank) and brings
+// more enemy fighters. All score multipliers are temporary (see below).
 const RANK_STEP=60;let rankPts=0,rank=1;
-const runMult=()=>1+.25*(rank-1),bonus=n=>Math.round(n*runMult());
 function rankUp(p){rankPts+=p;while(rankPts>=RANK_STEP){rankPts-=RANK_STEP;rank++;const b=250*rank;score+=b;
-  msg(`RANK ${rank}!  ALL POINTS x${runMult().toFixed(2).replace(/0$/,'')}\nRANK BONUS +${b}`);tone(520,.2,.15,'triangle');tone(780,.25,.15,'triangle',.12);tone(1040,.4,.15,'triangle',.24);
+  msg(`RANK ${rank}!\nRANK BONUS +${b}`);tone(520,.2,.15,'triangle');tone(780,.25,.15,'triangle',.12);tone(1040,.4,.15,'triangle',.24);
   if(score>best){best=score;try{localStorage.setItem('samToAirBest',best)}catch(e){}}}}
-// Scoring when targets are destroyed. Each kill scores its points x (spree) x (1 + bonus multipliers) x (rank):
+// Scoring when targets are destroyed. Each kill scores its points x (spree) x (1 + bonus multipliers):
 //   SPREE: every kill within COMBO ms of the last adds x1 (up to x8); after COMBO ms without a kill it drops back to x1.
 //   Bonus multipliers are earned by the kill and fade away after a while: LONG SHOT (over 800 m) +0.5 for 15 s,
 //   SNIPER SHOT (over 1.5 km) +1 for 15 s, UPSIDE DOWN (inverted) +1 for 15 s, LOW PASS (under 30 m) +0.5 for 10 s.
@@ -831,7 +830,7 @@ function kill(hits,pos,src){const lines=[];let gain=0;
     if(!dead&&upY<-.3)addBonus('UPSIDE DOWN',1,15,lines);
     if(!dead&&curAlt<30)addBonus('LOW PASS',.5,10,lines);
     for(const tg of hits){mult=gameMs-lastKill<COMBO?Math.min(8,mult+1):1;lastKill=gameMs;
-      const m=mult*(1+bonusSum())*runMult(),g=Math.round(tg.userData.ty.pts*m);gain+=g;
+      const m=mult*(1+bonusSum()),g=Math.round(tg.userData.ty.pts*m);gain+=g;
       lines.unshift(`+${g}  (${tg.userData.ty.pts} x${+m.toFixed(2)})`);sndScore(mult);destroy(tg)}
     if(mult>1)lines.push(`SPREE x${mult}`)}
   score+=gain;msg(lines.join('\n'));rankUp(10*hits.length);
@@ -1188,30 +1187,36 @@ function updateDebris(dt){
       if(d.position.y<gy){d.position.y=gy;if(Math.abs(u.v.y)>6){u.v.y*=-.3;u.v.x*=.5;u.v.z*=.5;u.w.multiplyScalar(.5);explode(d.position,3,0x9b8a6a,true)}else u.rest=true}   // bounce, then settle
       if(u.smoke>0&&(u.smoke-=dt)>0&&(u.puff-=dt)<0){u.puff=.07;const p=explode(d.position,3,0x555555,true);p.material.opacity=.6}}
     if(u.t<=0){scene.remove(d);debris.splice(i,1)}}}
-// ---- Co-op multiplayer (Supabase Realtime, the same project as the leaderboard). Players join a room by a 4-letter
-// code. Each player sends its plane's state MP_HZ times a second; everyone else draws that plane (the right model,
+// ---- Co-op multiplayer (Supabase Realtime, the same project as the leaderboard). No rooms to set up: going online puts
+// you on public server 1, or the next one with space (MP_MAX players each; if two people join a full server at the
+// same moment, whoever joined last moves on). Each player sends its plane's state MP_HZ times a second; everyone else draws that plane (the right model,
 // smoothed and predicted from its velocity) with a friendly marker, and the nearest 3 teammates always show on
 // screen (a marker when in view, an arrow at the edge when not). It's always co-operative: you can't hurt each other,
 // the ground targets are the same for everyone (they belong to the map), a site destroyed by anyone goes for everyone,
 // and the TEAM score adds up all the players. You take off next to a living teammate. Enemy aircraft are per player.
-const MP={on:false,room:null,ch:null,client:null,id:Math.random().toString(36).slice(2,10),peers:new Map(),sendT:0,count:0,status:''},MP_HZ=8;
+const MP_MAX=8;const MP={on:false,room:null,ch:null,client:null,id:Math.random().toString(36).slice(2,10),peers:new Map(),sendT:0,count:0,status:''},MP_HZ=8;
 const mpMarks=[];
-async function mpJoin(code){mpLeave();MP.status='CONNECTING TO ROOM '+code+'...';updateMpUi();
-  try{const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
-    MP.client=MP.client||createClient(SB_URL,SB_KEY);
-    const ch=MP.client.channel('sta-room-'+code,{config:{broadcast:{self:false},presence:{key:MP.id}}});
-    ch.on('broadcast',{event:'st'},({payload})=>mpState(payload))
-      .on('broadcast',{event:'kill'},({payload})=>mpKill(payload.s,payload.n,false))
-      .on('broadcast',{event:'dead'},({payload})=>(payload.list||[]).forEach(s=>mpKill(s,null,true)))
-      .on('presence',{event:'join'},({key})=>{if(key!==MP.id&&deadSites.size)mpSend('dead',{list:[...deadSites]})})   // tell newcomers what's already destroyed
-      .on('presence',{event:'sync'},()=>{const st=ch.presenceState();MP.count=Object.keys(st).length;for(const id of [...MP.peers.keys()])if(!st[id])mpDrop(id);updateMpUi()});
-    await new Promise((ok,no)=>{const to=setTimeout(()=>no(new Error('timeout')),10000);
-      ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);ok()}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);no(new Error(s))}})});
-    MP.ch=ch;MP.room=code;MP.on=true;MP.status='';updateMpUi();deadSites.clear();rebuildSites();await ch.track({n:lastIni});
-    try{localStorage.setItem('samToAirRoom',code)}catch(e){}}
+async function mpConnect(name){
+  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+  MP.client=MP.client||createClient(SB_URL,SB_KEY);
+  const ch=MP.client.channel(name,{config:{broadcast:{self:false},presence:{key:MP.id}}});
+  ch.on('broadcast',{event:'st'},({payload})=>mpState(payload))
+    .on('broadcast',{event:'kill'},({payload})=>mpKill(payload.s,payload.n,false))
+    .on('broadcast',{event:'dead'},({payload})=>(payload.list||[]).forEach(s=>mpKill(s,null,true)))
+    .on('presence',{event:'join'},({key})=>{if(key!==MP.id&&deadSites.size)mpSend('dead',{list:[...deadSites]})})   // tell newcomers what's already destroyed
+    .on('presence',{event:'sync'},()=>{const st=ch.presenceState();MP.count=Object.keys(st).length;for(const id of [...MP.peers.keys()])if(!st[id])mpDrop(id);updateMpUi()});
+  await new Promise((ok,no)=>{const to=setTimeout(()=>no(new Error('timeout')),10000);
+    ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);ok()}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);no(new Error(s))}})});
+  MP.ch=ch;await ch.track({n:lastIni,t:MP.joinT});await new Promise(r=>setTimeout(r,1200));   // give presence a moment to list everyone
+  const st=ch.presenceState(),order=Object.entries(st).map(([k,v])=>({k,t:(v[0]&&v[0].t)||0})).sort((a,b)=>a.t-b.t||(a.k<b.k?-1:1));
+  return order.findIndex(o=>o.k===MP.id)<MP_MAX}   // true if we're within the first MP_MAX to join
+async function mpGoOnline(){mpLeave();MP.joinT=Date.now();MP.status='FINDING A SERVER...';updateMpUi();
+  try{for(let n=1;n<=25;n++){if(await mpConnect('sta-public-'+n)){MP.room=n;MP.on=true;MP.status='';deadSites.clear();rebuildSites();updateMpUi();return}
+      MP.client.removeChannel(MP.ch);MP.ch=null;MP.status='SERVER '+n+' IS FULL, TRYING '+(n+1)+'...';updateMpUi()}
+    MP.status='ALL SERVERS ARE FULL, TRY LATER'}
   catch(e){MP.status='COULD NOT CONNECT (CHECK THE INTERNET)';if(MP.client&&MP.ch)MP.client.removeChannel(MP.ch);MP.ch=null}
   updateMpUi()}
-function mpLeave(){if(MP.ch&&MP.client)MP.client.removeChannel(MP.ch);MP.ch=null;MP.room=null;MP.on=false;MP.count=0;for(const id of [...MP.peers.keys()])mpDrop(id);updateMpUi()}
+function mpLeave(){if(MP.ch&&MP.client)MP.client.removeChannel(MP.ch);MP.ch=null;MP.room=null;MP.on=false;MP.count=0;MP.status='';for(const id of [...MP.peers.keys()])mpDrop(id);updateMpUi()}
 function mpSend(ev,p){if(MP.ch)MP.ch.send({type:'broadcast',event:ev,payload:p}).catch(()=>{})}
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000;
 function mpTick(dt){if(!MP.ch)return;MP.sendT-=dt;if(MP.sendT>0)return;MP.sendT=dead?1:1/MP_HZ;   // 8 updates a second while flying, 1 a second on the menu
@@ -1248,12 +1253,9 @@ function drawMpMarks(){let n=0;
   for(;n<mpMarks.length;n++)mpMarks[n].style.display='none'}
 // Menu: Single / Multiplayer buttons, the room line, and the room screen (enter or create a code).
 function updateMpUi(){const s=document.getElementById('mpSt'),bM=document.getElementById('oMP');if(!s)return;
-  bM.setAttribute('aria-pressed',MP.on);bM.innerHTML='<b>C</b>  '+(MP.on?'Co-op room '+MP.room+' ('+MP.count+')':'Players: single');
-  s.textContent=MP.status||(MP.on?`CO-OP ROOM ${MP.room}  ·  ${MP.count} PLAYER${MP.count==1?'':'S'}  ·  PICK A DIFFICULTY TO FLY TOGETHER`:'');s.hidden=!s.textContent;
-  if(lbOpen&&lbOpen.room)lbShow(lbOpen)}
-function openRoomPanel(){let code='KQZD';try{code=localStorage.getItem('samToAirRoom')||code}catch(e){}if(!/^[A-Z]{4}$/.test(code))code='KQZD';
-  lbShow({room:true,letters:code.split(''),pos:0})}
-const newRoomCode=()=>Array.from({length:4},()=>AZ[Math.random()*26|0]).join('');
+  bM.setAttribute('aria-pressed',MP.on);bM.innerHTML='<b>C</b>  '+(MP.on?'Players: online co-op ('+MP.count+')':'Players: single');
+  s.textContent=MP.status||(MP.on?`ONLINE CO-OP  ·  SERVER ${MP.room}  ·  ${MP.count}/${MP_MAX} PLAYERS  ·  PICK A DIFFICULTY TO FLY TOGETHER`:'');s.hidden=!s.textContent}
+function toggleOnline(){if(MP.on||MP.ch)mpLeave();else mpGoOnline()}   // the Players button / C key
 // ---- Leaderboard: the top 10 runs, with 3-letter initials. A run ends when you crash; the board pops up, and if the
 // score makes the top 10 you first enter initials (type letters, or tap the arrows). L on the menu shows it any time.
 // Shared board: when SB_URL / SB_KEY are set, scores go to a Supabase table "scores" (n, s, c, m, d) that everyone
@@ -1307,9 +1309,7 @@ function lbShow(st){lbOpen=st;lbEl.hidden=false;
     const tick=()=>{st.timer=setTimeout(()=>{if(lbOpen!==st)return;if(--st.left<=0)return contNo(st);const c=lbEl.querySelector('[data-cd]');if(c)c.textContent=st.left;tick()},1000)};   // only the number changes, so a tap never lands on a replaced button
     clearTimeout(st.timer);tick();return}
   if(st.adwait){lbEl.innerHTML='<div><h2>LOADING AD...</h2></div>';return}
-  if(st.room){lbEl.innerHTML=`<div><h2>CO-OP ROOM</h2><div class="sub">${MP.on?'YOU ARE IN ROOM '+MP.room:'EVERYONE WHO ENTERS THE SAME CODE FLIES TOGETHER'}</div><div class="ini">`+
-      st.letters.map((c,i)=>`<div><button data-u="${i}" aria-label="Letter ${i+1} up">▲</button><span data-p="${i}" class="${i==st.pos?'cur':''}">${c}</span><button data-d="${i}" aria-label="Letter ${i+1} down">▼</button></div>`).join('')+
-      `</div><div class="sub">${MP.status||'Type a code, or tap ▲ ▼'}</div><button data-a="join"><b>ENTER</b>  JOIN THIS ROOM</button> <button data-a="newroom">NEW ROOM</button> ${MP.on?'<button data-a="leave">LEAVE ROOM (SINGLE PLAYER)</button> ':''}<button data-a="back">BACK</button></div>`;return}
+
   if(st.entry){lbEl.innerHTML=`<div><h2>NEW HIGH SCORE</h2><div>${st.s} POINTS   ${CRAFT_SHORT[st.c]}   ${MODE_SHORT[st.m]}</div><div class="sub">ENTER YOUR INITIALS</div><div class="ini">`+
       st.letters.map((c,i)=>`<div><button data-u="${i}" aria-label="Letter ${i+1} up">▲</button><span data-p="${i}" class="${i==st.pos?'cur':''}">${c}</span><button data-d="${i}" aria-label="Letter ${i+1} down">▼</button></div>`).join('')+
       `</div><button data-a="save"><b>ENTER</b>  SAVE</button> <button data-a="skip">SKIP</button><div class="sub">Type letters, or tap ▲ ▼</div></div>`;return}
@@ -1318,7 +1318,6 @@ function lbShow(st){lbOpen=st;lbEl.hidden=false;
   lbEl.innerHTML=`<div><h2>LEADERBOARD</h2>${st.final!=null?`<div class="sub">YOU SCORED ${st.final}${a.length>=LB_N&&st.final<=low?`   TOP 10 NEEDS ${low+1}`:''}</div>`:''}${lbSrc=='online'?'<div class="sub">SHARED BOARD: EVERYONE PLAYING</div>':lbSrc=='cached'?'<div class="sub">SHARED BOARD: UPDATING...</div>':lbSrc=='offline'?`<div class="sub">OFFLINE: SHOWING THIS DEVICE ONLY${pendLoad().length?`<br>${pendLoad().length} SCORE${pendLoad().length>1?'S':''} WILL UPLOAD WHEN BACK ONLINE`:''}</div>`:''}<table><tr><th>#</th><th>NAME</th><th>SCORE</th><th>PLANE</th><th>LEVEL</th><th></th></tr>`+
     (a.length?a.map((e,i)=>`<tr class="${e.d===st.me?'me':''}"><td>${i+1}</td><td>${e.n}</td><td>${Math.floor(e.s)}</td><td>${CRAFT_SHORT[e.c]||''}</td><td>${MODE_SHORT[e.m]||''}</td><td>${e.d===st.me?'◀ YOU':''}</td></tr>`).join('')
       :'<tr><td colspan="6">No scores yet. Your run ends when you crash.</td></tr>')+`</table><button data-a="close"><b>ENTER</b>  CLOSE</button></div>`}
-async function roomJoin(st){await mpJoin(st.letters.join(''));if(MP.on&&lbOpen===st)lbClose()}
 function lbClose(){const after=dead&&lbOpen&&!lbOpen.cont&&!lbOpen.adwait;lbOpen=null;lbEl.hidden=true;lbEl.innerHTML='';
   if(after&&AdMob&&interReady&&runsSinceAd>=ADS_EVERY){runsSinceAd=0;playAd('interstitial')}}   // app: a full-screen ad every few finished runs
 function contNo(st){clearTimeout(st.timer);runsSinceAd++;lbOpenBoard(st.final)}
@@ -1331,8 +1330,6 @@ async function lbSave(){const st=lbOpen,n=st.letters.join(''),e={n,s:Math.floor(
 const lbCycle=(i,d)=>{const L=lbOpen.letters;L[i]=AZ[(AZ.indexOf(L[i])+d+26)%26];lbOpen.pos=i};
 function lbKey(e){const st=lbOpen,key=e.key;e.preventDefault();if(e.repeat&&!key.startsWith('Arrow'))return;
   if(st.wait||st.adwait)return;
-  if(st.room){if(/^[a-zA-Z]$/.test(key)){st.letters[st.pos]=key.toUpperCase();st.pos=Math.min(3,st.pos+1)}else if(key=='Backspace'||key=='ArrowLeft')st.pos=Math.max(0,st.pos-1);else if(key=='ArrowRight')st.pos=Math.min(3,st.pos+1);
-    else if(key=='ArrowUp')lbCycle(st.pos,1);else if(key=='ArrowDown')lbCycle(st.pos,-1);else if(key=='Enter')return roomJoin(st);else if(key=='Escape')return lbClose();lbShow(st);return}
   if(st.cont){if(key=='Enter')contWatch(st);else if(key=='Escape'||key.toLowerCase()=='n')contNo(st);return}
   if(!st.entry){if(key=='Enter'||key=='Escape'||key==' '||key.toLowerCase()=='l')lbClose();return}
   if(/^[a-zA-Z]$/.test(key)){st.letters[st.pos]=key.toUpperCase();st.pos=Math.min(2,st.pos+1)}
@@ -1343,10 +1340,10 @@ function lbKey(e){const st=lbOpen,key=e.key;e.preventDefault();if(e.repeat&&!key
   lbShow(st)}
 lbEl.addEventListener('click',e=>{const b=e.target.closest('button,span[data-p]');if(!b||!lbOpen)return;const ds=b.dataset;
   if(ds.u)lbCycle(+ds.u,1);else if(ds.d)lbCycle(+ds.d,-1);else if(ds.p)lbOpen.pos=+ds.p;
-  else if(ds.a=='join')return roomJoin(lbOpen);else if(ds.a=='newroom'){lbOpen.letters=newRoomCode().split('');lbOpen.pos=0}else if(ds.a=='back')return lbClose();else if(ds.a=='leave'){mpLeave();return lbClose()}else if(ds.a=='watch')return contWatch(lbOpen);else if(ds.a=='nocont')return contNo(lbOpen);else if(ds.a=='save')return lbSave();else if(ds.a=='skip')return lbShow({final:lbOpen.s});else if(ds.a=='close')return lbClose();
+  else if(ds.a=='watch')return contWatch(lbOpen);else if(ds.a=='nocont')return contNo(lbOpen);else if(ds.a=='save')return lbSave();else if(ds.a=='skip')return lbShow({final:lbOpen.s});else if(ds.a=='close')return lbClose();
   lbShow(lbOpen)});
 document.getElementById('oLB').onclick=()=>lbOpenBoard();
-document.getElementById('oMP').onclick=()=>{initAudio();openRoomPanel()};
+document.getElementById('oMP').onclick=()=>{initAudio();toggleOnline()};
 lbFlush();   // anything left over from an earlier visit
 adsInit();   // App Store version only
 let savedCraft='a10';try{savedCraft=localStorage.getItem('samToAirCraft')||'a10'}catch(e){}
@@ -1546,7 +1543,7 @@ updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
   if(!dead)gameMs+=dt*1000;if(gameMs-lastKill>COMBO)mult=1;for(let i=bonuses.length-1;i>=0;i--)if(bonuses[i].until<=gameMs)bonuses.splice(i,1);   // spree and bonuses run out
   const cl=Math.max(0,1-(gameMs-lastKill)/COMBO),bs=bonusSum(),tm=mult*(1+bs);
   const rp=Math.floor(rankPts/RANK_STEP*5);   // rank progress as 5 dots; BEST only on the menu, to keep the panel to 3 lines
-  scoreEl.textContent=`SCORE ${score}${MP.on?'  TEAM '+mpTeam():''}\nRANK ${rank} x${runMult().toFixed(2).replace(/0$/,'')} ${'●'.repeat(rp)}${'○'.repeat(5-rp)}\n${dead?'BEST '+Math.max(best,score):tm>1?'x'+(+tm.toFixed(1))+(mult>1?' '+'█'.repeat(Math.ceil(cl*8)):'')+(bs?' +'+(+bs.toFixed(1))+' BONUS':''):''}`;   // current kill multiplier (before rank), spree timer, active bonuses
+  scoreEl.textContent=`SCORE ${score}${MP.on?'  TEAM '+mpTeam():''}\nRANK ${rank} ${'●'.repeat(rp)}${'○'.repeat(5-rp)}\n${dead?'BEST '+Math.max(best,score):tm>1?'x'+(+tm.toFixed(1))+(mult>1?' '+'█'.repeat(Math.ceil(cl*8)):'')+(bs?' +'+(+bs.toFixed(1))+' BONUS':''):''}`;   // current kill multiplier (before rank), spree timer, active bonuses
   if(!dead)rankUp(dt);   // one rank point per second you stay alive
   msgT-=dt;msgEl.style.opacity=Math.max(0,Math.min(1,msgT));
   barsEl.style.visibility=dead?'hidden':'';   // heat / hull bars only while flying

@@ -82,8 +82,11 @@ Cumulus, stratus and towering storm clouds, with rain squalls that bounce you ar
 THREE DIFFICULTIES
 Fun mode (nothing shoots back), Hard (SAMs and AA guns), and Expert (real ammo loads and fuel: refuel by flying through golden rings).
 
-CLIMB THE RANKS
-The longer you survive, the more every hit is worth. Enter your initials on the shared top-10 leaderboard.
+SCORE BIG
+Kill sprees, long-range and sniper shots, upside-down and low-level kills all multiply your points, but only for a short while. Rank up as you survive, and enter your initials on the shared top-10 leaderboard.
+
+FLY TOGETHER
+Online co-op: up to 8 players per server share the same targets and a team score.
 
 COLOURS FOR SAM
 A built-in red-green colour-blind palette.

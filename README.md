@@ -17,8 +17,8 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - An ENEMY LOCK warning (with a two-tone alarm) whenever an enemy fighter or helicopter has you in its gun sights (Hard / Expert).
 - Enemy aircraft from your plane's era (WWI biplanes, WWII fighters or jets; 5 at a time, rising to 8 as your rank climbs), low-flying helicopter gunships (jet era) and zeppelins, marked with dashed boxes. They patrol in Fun mode and chase and shoot in Hard / Expert.
 - Overspeed: past never-exceed speed the airframe is stressed (buffeting, control flutter, rattling); in Expert, holding it too long breaks the plane up. Crashed and shot-down planes come apart into tumbling pieces.
-- Co-op multiplayer: press C (or Players on the menu) and join a room with a 4-letter code. You take off next to a teammate, see each other's planes, and the nearest 3 teammates are always marked on screen (an arrow at the edge when they're out of view). Ground targets belong to the map, so everyone sees the same ones; a site destroyed by anyone goes for everyone, and a TEAM score adds everyone up. Enemy aircraft are still separate per player.
-- Run ranks: you rank up every 60 rank points (1 per second alive, 10 per kill). Each rank adds +25% to every score and bonus for the rest of the run (rank 5 = x2, rank 9 = x3) and pays a rank-up bonus of 250 x the new rank.
+- Online co-op multiplayer: press C (or Players on the menu) to go online. You're put on a public server with up to 8 players (the next one if it's full). You take off next to a teammate, see each other's planes, and the nearest 3 teammates are always marked on screen (an arrow at the edge when they're out of view). Ground targets belong to the map, so everyone sees the same ones; a site destroyed by anyone goes for everyone, and a TEAM score adds everyone up. Enemy aircraft are still separate per player.
+- Run ranks: you rank up every 60 rank points (1 per second alive, 10 per kill). Each rank-up pays a one-off bonus of 250 x the new rank and brings more enemy fighters; there are no permanent multipliers.
 - Scoring multipliers that run out: kill sprees (up to x8, reset after 6 s without a kill), long shots (+0.5x) and sniper shots over 1.5 km (+1x), upside-down kills (+1x) and low passes (+0.5x), each lasting 10-15 s. Homing-missile kills score plain points with no bonuses.
 - An original chiptune theme on the menu.
 - Military targets: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
@@ -48,7 +48,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 | B | Speed brakes (A-10, F-22) |
 | 1 2 3 4 5 6 then F H X | On the menu: pick an aircraft, then a difficulty |
 | L | On the menu: leaderboard |
-| C | On the menu: co-op room (multiplayer) |
+| C | On the menu: online co-op on / off |
 | M | Sound on / off |
 | 0 | Colours for Sam on / off |
 
