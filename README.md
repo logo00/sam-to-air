@@ -7,7 +7,10 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 
 - Three aircraft with real-world speed envelopes and guns: **A-10 Warthog**, **Spitfire Mk IX** and **Sopwith Camel**.
 - Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.
+- Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel).
+  A diamond marker shows where the next bomb will land. Normal / Hard re-arm each rack after 6 s; Expert reloads only at golden hoops.
 - Ground targets with combo scoring, plus golden repair hoops.
+- A top-10 leaderboard with 3-letter initials (stored on this device). A run ends when you crash.
 - Three difficulties:
   - **Normal**
   - **Hard:** SAM sites, AA guns, hull damage and flares.
@@ -24,10 +27,12 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 | A D | Yaw |
 | PgUp PgDn or X Z | Throttle |
 | Q (hold) | Fire |
+| G | Drop a bomb |
 | E | Flares (Hard / Expert) |
 | F | Flaps (A-10, Spitfire) |
 | B | Speed brakes (A-10) |
 | 1 2 3 then N H X | On the menu: pick an aircraft, then a difficulty |
+| L | On the menu: leaderboard |
 | M | Sound on / off |
 | 0 | Colours for Sam on / off |
 
