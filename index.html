@@ -46,7 +46,7 @@ const H=(x,z)=>{let h=0,a=1,f=1/700;for(let i=0;i<5;i++){h+=a*vn(x*f,z*f);a*=.5;
 // so there is no big rebuild; tiles that fall far behind are freed.
 const TILE=600,TC=12,CS=TILE/TC,VIEW=5,TREEV=3,TCELL=30;
 const groundMat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
-// Close-up ground detail: when you fly very low (under ~20 m, where PULL UP shows; fading out by 45 m), the ground
+// Close-up ground detail: when you fly low (100 m and below, fading out by 140 m), the ground
 // near you gets a chunky pixel pattern worked out from its colour: speckles and tufts on grass, blocky patches on rock
 // and snow, fine grain on sand and dirt. It only changes brightness (so it suits Colours for Sam) and fades with distance.
 const groundLow={value:0};
@@ -54,14 +54,16 @@ groundMat.onBeforeCompile=sh=>{sh.uniforms.uLow=groundLow;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPosD;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWPosD=(modelMatrix*vec4(transformed,1.)).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPosD;uniform float uLow;float hsD(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}')
     .replace('#include <color_fragment>',`#include <color_fragment>
-      float fadeD=uLow*(1.-smoothstep(20.,110.,distance(vWPosD,cameraPosition)));
+      float dD=distance(vWPosD,cameraPosition),fadeD=uLow*(1.-smoothstep(160.,420.,dD));
       vec3 c=diffuseColor.rgb;fadeD*=1.-clamp((c.b-c.r)*4.-.4,0.,1.);   // water stays smooth
       if(fadeD>.001){vec2 q=vWPosD.xz;
-        float n1=hsD(floor(q*2.)),n2=hsD(floor(q*.5)+17.),n3=hsD(floor(q*4.)+3.);   // 0.5 m, 2 m and 0.25 m pixels
+        float lv=max(0.,log2(dD/25.)),s0=.5*exp2(floor(lv)),fl=fract(lv);   // pixel size grows with distance (0.5 m close up, doubling every step),
+        float n=mix(hsD(floor(q/s0)),hsD(floor(q/(s0*2.))+5.),fl);            // blended smoothly so far ground doesn't shimmer
+        float big=mix(hsD(floor(q/(s0*4.))+17.),hsD(floor(q/(s0*8.))+29.),fl),fine=hsD(floor(q/(s0*.5))+3.);
         float green=clamp((c.g-max(c.r,c.b))*6.,0.,1.),grey=1.-clamp((abs(c.r-c.g)+abs(c.g-c.b))*8.,0.,1.);
-        float v=mix(mix(n1*.75+n3*.25,n3*.6+n1*.4,1.-green),n2*.7+n1*.3,grey*(1.-green));   // grass / sand / rock patterns
+        float v=mix(mix(n*.7+fine*.3,fine*.55+n*.45,1.-green),big*.65+n*.35,grey*(1.-green));   // grass / sand / rock patterns
         diffuseColor.rgb*=1.+(v-.5)*mix(.5,.6,green)*fadeD;
-        float tuft=step(.8,n3)*green;diffuseColor.rgb*=1.-tuft*.28*fadeD;}   // darker grass tufts
+        float tuft=step(.8,fine)*green*(1.-fl*.5);diffuseColor.rgb*=1.-tuft*.28*fadeD;}   // darker grass tufts
     `)}
 const trunkGeo=new T.CylinderGeometry(.5,.8,4,5).translate(0,2,0),trunkMat=new T.MeshLambertMaterial({color:0x5a3d22});
 const leafGeo=new T.ConeGeometry(4,10,6).translate(0,8,0),leafMat=new T.MeshLambertMaterial({color:0xffffff,flatShading:true});
@@ -1351,7 +1353,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     plane.position.addScaledVector(vel,dt);
     const P=plane.position,alt=P.y-groundAt(P.x,P.z),tree=alt<20&&hitTree(P),bld=alt<40&&bldAt(P,4);
     if(alt<2||tree||bld)crash(bld?'HIT A BUILDING':tree?'HIT A TREE':'CRASHED');
-    curAlt=alt;groundLow.value=1-Math.min(1,Math.max(0,(alt-20)/25));   // close-up ground detail when low
+    curAlt=alt;groundLow.value=1-Math.min(1,Math.max(0,(alt-100)/40));   // ground detail at 100 m and below (fading out by 140 m)
     if(craft.ufo&&(ufoLeft-=dt)<=0){ufoLeft=0;crash('TIME UP: THE UFO WENT HOME',true)}
     // Gatling gun: hold Q, 30 rounds/s. Heat builds while firing (about 3.5s from cold to overheated);
     // when it overheats the gun locks until it cools to 35%.
@@ -1372,7 +1374,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     huEl.style.width=hull+'%';hulEl.textContent='HULL '+Math.ceil(hull)+'%';
     if(usesFuel()){fuEl.style.width=fuel*100+'%';fuEl.className=fuel<.2?'over':'';fulEl.textContent=fuel<=0?'FUEL EMPTY':'FUEL '+Math.ceil(fuel*100)+'%'}
     // altitude meter (0-2000 ft) and low-altitude warning (20 or below)
-    const ap=Math.max(0,Math.min(100,alt*FT/20));amp.style.bottom=aml.style.bottom=ap+'%';aml.textContent=(alt*FT|0)+' ft';   // meter: 0-2000 ft
+    const ap=Math.max(0,Math.min(100,alt/6));amp.style.bottom=aml.style.bottom=ap+'%';aml.textContent=(alt|0)+' m';   // meter: 0-600 m (the striped bottom 3.3% = the 20 m PULL UP zone)
     let eL=null,eD=1e9;for(const a of airs)if(a.userData.aiming&&!a.userData.down){const dd=a.position.distanceTo(P);if(dd<eD){eD=dd;eL=a}}   // nearest enemy aircraft aiming at you
     const eTxt=eL&&'ENEMY LOCK: '+eL.userData.ty.name+(a_=>a_<0?' BEHIND ':' AHEAD ')(eL.position.clone().sub(P).dot(fwd))+(eD/10|0)*10+' M';
     if(eL&&AC&&(enemyBeepT-=dt)<=0){enemyBeepT=.6;tone(1450,.12,.07,'square');tone(1050,.12,.07,'square',.14)}   // two-tone lock alarm
@@ -1388,7 +1390,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     const st=[brk>.5&&'SPEED BRAKES',spd>VNE&&'OVERSPEED',stalled&&'STALL',invT>3&&'ENGINE STARVING',
       mode&&(mode===2?'EXPERT':'HARD')+'  FLARES '+flaresLeft+'/'+flareMax()+(flaresLeft<flareMax()?' +':'')+' (E)',mode===2&&craft.guns.length&&'AMMO '+craft.guns.map((g,i)=>g.label+' '+Math.ceil(ammo[i])).join(' / '),bombSt.length&&'BOMBS '+bombsReady()+'/'+bombSt.length+' (G)',craft.msl&&craft.msl.label+' '+mslReady()+'/'+mslSt.length+' (R)'+(locked()?' LOCKED':lockTgt?' LOCKING':''),mode&&alt<LOW_RADAR&&'BELOW RADAR',
       mode&&(hull<100||usesFuel()&&fuel<.5)&&nearestHoop&&(usesFuel()&&fuel<.5?'REFUEL HOOP ':'REPAIR HOOP ')+(nearestHoop.m.position.distanceTo(P)/1000).toFixed(1)+' km'].filter(Boolean).join('   ').replace(touchOn?/ \([EGR]\)/g:/$^/,'');   // no key hints on touch screens (keeps the line short)
-    hud.textContent=`${craft.name}${craft.ufo?'  TIME '+Math.ceil(ufoLeft)+'s':''}  SPD ${spd*KT|0} KT  ALT ${alt*FT|0} FT  THR ${thr*100|0}%  ENG ${spool*100|0}%${craft.flaps?'  FLAPS '+(fl>.5?'DOWN':'UP'):''}`+(st?'\n'+st:'');
+    hud.textContent=`${craft.name}${craft.ufo?'  TIME '+Math.ceil(ufoLeft)+'s':''}  SPD ${spd*KT|0} KT  ALT ${alt|0} M  THR ${thr*100|0}%  ENG ${spool*100|0}%${craft.flaps?'  FLAPS '+(fl>.5?'DOWN':'UP'):''}`+(st?'\n'+st:'');
     accS+=((spd-prevSpd)/Math.max(dt,1e-3)-accS)*(1-Math.exp(-3*dt));prevSpd=spd;
     drawGauges(spd,accS,ST);
     const cd=Math.sqrt(cloudDepth(cam.position));cfo+=(Math.min(1,Math.max(0,(1.2-cd)/.35))*.9-cfo)*(1-Math.exp(-6*dt));cfEl.style.opacity=cfo.toFixed(3);   // inside a cloud: white-out
