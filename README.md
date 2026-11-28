@@ -11,7 +11,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Rain squalls under most towering cumulus: fly into one for rain, poor visibility and turbulence.
 - Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel), eight 250 lb GBU-39 small-diameter bombs in the internal bay (F-22).
   A diamond marker shows where the next bomb will land. Fun mode / Hard re-arm each rack after 6 s; Expert re-arms each rack after 25 s, or all at once at golden hoops.
-- Heat-seeking missiles on the A-10 (2 AIM-9) and F-22 (2 AIM-9X): hold an enemy aircraft in front of you until the seeker locks (growl, then a high tone and a solid yellow box), then fire. Rails re-arm after 20 s (60 s in Expert) or at golden hoops.
+- Heat-seeking missiles on the A-10 (2 AIM-9) and F-22 (2 AIM-9X): hold any target (aircraft or ground target, in clear view) in front of you until the seeker locks (growl, then a high tone and a solid yellow box), then fire. Rails re-arm after 20 s (60 s in Expert) or at golden hoops.
 - Enemy aircraft from your plane's era (WWI biplanes, WWII fighters or jets; 5 at a time, rising to 8 as your rank climbs), low-flying helicopter gunships (jet era) and zeppelins, marked with dashed boxes. They patrol in Fun mode and chase and shoot in Hard / Expert.
 - Run ranks: you rank up every 60 rank points (1 per second alive, 10 per kill). Each rank adds +25% to every score and bonus for the rest of the run (rank 5 = x2, rank 9 = x3) and pays a rank-up bonus of 250 x the new rank.
 - Military targets with combo scoring: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.

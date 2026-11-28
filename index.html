@@ -4,7 +4,7 @@
 <body><div id="cf"></div><div id="rain"></div><div id="h"></div><div id="s"></div><div id="m"></div><div id="ret"></div><div id="bm"></div><div id="am"><div id="amp"></div><div id="aml"></div></div><div id="warn"></div><canvas id="gg"></canvas><div id="touch" hidden><div class="pad" id="padL"><span>PITCH / YAW</span><i></i></div><div class="pad" id="padR"><span>PITCH / ROLL</span><i></i></div><div class="tb" id="btnsL"><button class="fire" data-a="fire">FIRE</button><button data-a="flare">FLARE</button><button class="bomb" data-a="bomb">BOMB</button></div><div class="tb msl" id="mslL"><button data-a="msl">MSL</button></div><div class="tb msl" id="mslR"><button data-a="msl">MSL</button></div><div class="tb" id="btnsR"><button class="bomb" data-a="bomb">BOMB</button><button data-a="flare">FLARE</button><button class="fire" data-a="fire">FIRE</button></div><div class="side" id="sideL"><button data-a="flaps">FLAPS</button><button data-a="brakes">BRAKE</button></div><div id="tOpts"><button data-a="snd">SOUND</button><button data-a="cb">COLOURS FOR SAM</button><button data-a="pause">PAUSE</button></div><div class="side" id="sideR"><button data-a="thrUp">THR +</button><button data-a="thrDn">THR −</button></div></div><div id="zoomHint" hidden>Screen is zoomed in: pinch outwards to zoom back out.<br>If that does not work, iPad Zoom is on: double-tap with three fingers (Settings, Accessibility, Zoom to turn it off). Tap to hide.</div><div id="pause" hidden><div>PAUSED</div><small>Press P or tap to carry on</small></div><div id="keysL" class="keys" hidden aria-hidden="true"><div class="kr"><span data-k="q"><b>Q</b><i>FIRE</i></span><span data-k="w"><b>W</b><i>DIVE</i></span><span data-k="e"><b>E</b><i>FLARE</i></span></div><div class="kr"><span data-k="a"><b>A</b><i>YAW</i></span><span data-k="s"><b>S</b><i>CLIMB</i></span><span data-k="d"><b>D</b><i>YAW</i></span></div></div><div id="keysR" class="keys" hidden aria-hidden="true"><div class="kr"><span class="gap"></span><span class="gap"></span><span class="gap"></span><span data-k="pageup"><b>PgUp</b><i>THR+</i></span></div><div class="kr"><span class="gap"></span><span data-k="arrowup"><b>↑</b><i>DIVE</i></span><span class="gap"></span><span data-k="pagedown"><b>PgDn</b><i>THR−</i></span></div><div class="kr"><span data-k="arrowleft"><b>←</b><i>ROLL</i></span><span data-k="arrowdown"><b>↓</b><i>CLIMB</i></span><span data-k="arrowright"><b>→</b><i>ROLL</i></span></div></div><div id="rot">Turn your device sideways to fly</div><div id="bars"><div class="bar"><span id="hl">GUN HEAT</span><div class="trk"><i id="hf"></i></div></div><div class="bar" id="hullW" hidden><span id="hul">HULL 100%</span><div class="trk"><i id="hu"></i></div></div></div><div id="i"><b>Click the screen first</b>
 <b>↑ ↓ / W S</b>  pitch   <b>← →</b>  roll   <b>A D</b>  yaw   <b>PgUp PgDn</b> or <b>X Z</b>  throttle
 <b>Q</b>  hold to fire (watch the heat bar; the circle shows where bullets will hit)
-<b>G</b>  drop a bomb (the diamond shows where it will land)   <b>R</b>  heat-seeking missile (A-10, F-22): hold an enemy aircraft in front until it says LOCKED
+<b>G</b>  drop a bomb (the diamond shows where it will land)   <b>R</b>  heat-seeking missile (A-10, F-22): hold any target in front until it says LOCKED
 <b>F</b>  flaps (A-10, Spitfire, F-22)   <b>B</b>  speed brakes (A-10, F-22)   <b>E</b>  flares (Hard, Expert)
 Dodge missiles: turn hard when they get close, fly below 50 m, or flare (E) once one is under 900 m
 Shoot down enemy planes, helicopters and zeppelins (in dashed boxes); they only fire back in Hard and Expert
@@ -495,7 +495,7 @@ const truck=(g,x,z,ry)=>{const t=new T.Group();t.position.set(x,0,z);t.rotation.
   for(const sx of [-1.2,1.2])for(const sz of [-2.6,1.8])P(t,uCyl,MAT.dark,.4,1.1,1.1,sx,.35,sz).rotation.z=Math.PI/2;return t};
 const TYPES=[
   // small base: sandbag perimeter, three barracks (roofs in the target colour), a tent, trucks, a watchtower and a flag
-  {pts:150,rad:16,ht:9,hp:10,p:.45,flat:22,make:g=>{
+  {name:'BASE',pts:150,rad:16,ht:9,hp:10,p:.45,flat:22,make:g=>{
     for(const [w,d,x,z] of [[46,1.4,0,-23],[46,1.4,0,23],[1.4,46,-23,0],[1.4,30,23,-8]])P(g,uBox,MAT.sand,w,2.4,d,x,-1,z);
     for(const z of [-13,-1]){P(g,uBox,MAT.drab,16,5,7,-8,-1,z);P(g,uCone,roofMat,16.5,2.2,8.4,-8,4,z).scale.set(13,2.2,6)}
     P(g,uBox,MAT.drab,7,5,12,11,-1,-11);P(g,uBox,roofMat,7.6,.8,12.6,11,4,-11);
@@ -503,7 +503,7 @@ const TYPES=[
     for(const [x,z] of [[-21,-21],[-18,-21],[-21,-18],[-18,-18]])P(g,uBox,MAT.dark,.4,10,.4,x,-1,z);P(g,uBox,MAT.drab,4.5,2.4,4.5,-19.5,9,-19.5);P(g,uBox,roofMat,5.2,.6,5.2,-19.5,11.4,-19.5);
     P(g,uCyl,MAT.metal,.25,14,.25,4,-1,4);P(g,uBox,MAT.white,3,1.8,.1,5.5,10.8,4)},i:0},
   // radar installation: rotating antenna on a mast, a radome, an operations cabin and a fence
-  {pts:300,rad:14,ht:26,hp:6,p:.25,flat:18,make:g=>{
+  {name:'RADAR',pts:300,rad:14,ht:26,hp:6,p:.25,flat:18,make:g=>{
     P(g,uBox,MAT.conc,30,1.4,30,0,-1,0);for(const [w,d,x,z] of [[32,.3,0,-16],[32,.3,0,16],[.3,32,-16,0],[.3,32,16,0]])P(g,uBox,MAT.metal,w,3,d,x,-.5,z);
     for(const [x,z] of [[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]])P(g,uBox,MAT.metal,.35,18,.35,x-5,0,z-4);P(g,uBox,MAT.dark,4,1,4,-5,17.5,-4);
     const sp=new T.Group();sp.position.set(-5,18.5,-4);g.add(sp);g.userData.spin=sp;
@@ -511,7 +511,7 @@ const TYPES=[
     P(g,uCyl,MAT.white,10,4,10,7,-.3,7);P(g,uDome,MAT.white,10,10,10,7,3.7,7);
     P(g,uBox,MAT.drab,9,4.5,6,7,-.3,-8);P(g,uBox,topMat,9.6,.8,6.6,7,4.2,-8);truck(g,-8,9,1.2)},i:1},
   // airstrip (rare): a runway with centre-line dashes, a hangar, a control tower and parked aircraft
-  {pts:600,rad:26,ht:15,hp:14,p:.08,flat:0,strip:true,make:g=>{
+  {name:'AIRSTRIP',pts:600,rad:26,ht:15,hp:14,p:.08,flat:0,strip:true,make:g=>{
     const top=stripTop(g.position.x,g.position.z);g.position.y=top.hi;   // the whole airfield sits level on a built-up earth platform
     P(g,uBox,MAT.earth,164,top.hi-top.lo+3,68,0,top.lo-top.hi-3,-5);
     P(g,uBox,MAT.tarmac,160,.3,20,0,0,-26);for(let x=-70;x<=70;x+=20)P(g,uBox,MAT.white,9,.1,.8,x,.31,-26);
@@ -521,11 +521,11 @@ const TYPES=[
     for(const x of [-12,10]){const a=new T.Group();a.position.set(x,0,-3);a.rotation.y=.25;g.add(a);
       P(a,uBox,MAT.olive,1.6,1.6,10,0,.8,0);P(a,uBox,MAT.olive,12,.25,2.4,0,1.3,-.5);P(a,uBox,MAT.olive,4.6,.2,1.4,0,1.7,4.3);P(a,uBox,MAT.olive,.2,2.2,1.4,0,1.8,4.3)}},i:2},
   // SAM site (shoots in Hard and Expert): launcher with two angled tubes, a radar truck, sandbags
-  {pts:400,rad:10,ht:14,hp:10,p:.1,sam:true,flat:14,make:g=>{const a=new T.Mesh(new T.BoxGeometry(12,4,12),new T.MeshLambertMaterial({color:0x4b5320}));a.position.y=2;g.add(a);
+  {name:'SAM SITE',pts:400,rad:10,ht:14,hp:10,p:.1,sam:true,flat:14,make:g=>{const a=new T.Mesh(new T.BoxGeometry(12,4,12),new T.MeshLambertMaterial({color:0x4b5320}));a.position.y=2;g.add(a);
     for(const sx of [-2.5,2.5]){const tb=new T.Mesh(new T.CylinderGeometry(1.2,1.2,12,8),new T.MeshLambertMaterial({color:0x777777}));tb.position.set(sx,8,0);tb.rotation.x=-.7;g.add(tb)}
     ring(g,13,12,1.6);const tr=truck(g,-17,10,.9);P(tr,uBox,MAT.white,.3,2.4,3.4,0,2.8,1).rotation.z=.3},i:3},
   // AA gun (shoots in Hard and Expert): a head with twin barrels that turns to follow you, sandbags, ammo crates
-  {pts:300,rad:8,ht:10,hp:8,p:.12,aa:true,flat:12,make:g=>{const a=new T.Mesh(new T.CylinderGeometry(5,6,3,10),new T.MeshLambertMaterial({color:0x50555a}));a.position.y=1.5;
+  {name:'AA GUN',pts:300,rad:8,ht:10,hp:8,p:.12,aa:true,flat:12,make:g=>{const a=new T.Mesh(new T.CylinderGeometry(5,6,3,10),new T.MeshLambertMaterial({color:0x50555a}));a.position.y=1.5;
     const hd=new T.Group();hd.position.y=4.5;hd.add(new T.Mesh(new T.BoxGeometry(5,3,5),new T.MeshLambertMaterial({color:0x5b6330})));
     for(const sx of [-1,1]){const br=new T.Mesh(new T.CylinderGeometry(.35,.35,9,6).rotateX(Math.PI/2),new T.MeshLambertMaterial({color:0x333333}));br.position.set(sx,.3,4.5);hd.add(br)}
     g.add(a,hd);g.userData.head=hd;ring(g,10,10,1.6);for(const [x,z] of [[-6,-6],[-7.2,-6],[-6.6,-4.8]])P(g,uBox,MAT.olive,1.1,.8,.8,x,0,z)},i:4},
@@ -910,11 +910,16 @@ function drawAirBrackets(){let n=0;const fh=innerHeight/2/Math.tan(cam.fov*Math.
     el.style.display='block';el.style.width=el.style.height=sz+'px';el.style.left=((sp.x+1)/2*innerWidth-sz/2)+'px';el.style.top=((1-sp.y)/2*innerHeight-sz/2)+'px';
     const lk=a===lockTgt,t=(lk?(locked()?'LOCKED ':'LOCKING '):'')+a.userData.ty.name+' '+(d/1000).toFixed(1)+' km';if(el.dataset.t!==t)el.dataset.t=t;
     el.classList.toggle('trk',lk);el.classList.toggle('lk',lk&&!!locked());n++}
+  if(!dead&&lockTgt&&!lockTgt.userData.air){const sp=aimPoint(lockTgt).project(cam);   // the locked ground target gets a box too
+    if(sp.z<1&&Math.abs(sp.x)<1.1&&Math.abs(sp.y)<1.1){let el=abEls[n];if(!el){el=document.createElement('div');el.className='ab';document.body.appendChild(el);abEls.push(el)}
+      const d=lockTgt.position.distanceTo(cam.position),sz=Math.max(24,Math.min(160,lockTgt.userData.rad*2*fh/d));
+      el.style.display='block';el.style.width=el.style.height=sz+'px';el.style.left=((sp.x+1)/2*innerWidth-sz/2)+'px';el.style.top=((1-sp.y)/2*innerHeight-sz/2)+'px';
+      const t=(locked()?'LOCKED ':'LOCKING ')+lockTgt.userData.ty.name+' '+(d/1000).toFixed(1)+' km';if(el.dataset.t!==t)el.dataset.t=t;el.classList.add('trk');el.classList.toggle('lk',!!locked());n++}}
   for(;n<abEls.length;n++)abEls[n].style.display='none'}
 // ---- Heat-seeking missiles (A-10: two AIM-9 Sidewinders on wingtip rails; F-22: two AIM-9X in its side bays).
-// Locking on: keep an enemy aircraft within ~12 degrees of your nose and inside 3 km. The seeker growls while it tracks
+// Locking on: keep any target (enemy aircraft or ground target) within ~12 degrees of your nose and inside 3 km. The seeker growls while it tracks
 // it, and after LOCK_TIME s it locks (high tone; the target's box turns solid yellow and says LOCKED). R or the MSL button
-// then fires; with no lock nothing fires. Missiles home on air targets only, pulling hard (up to 3.5 rad/s), with a
+// then fires; with no lock nothing fires. Missiles home on whatever is locked, pulling hard (up to 3.5 rad/s), with a
 // proximity fuse. Spent rails re-arm after MSL_REGEN s (MSL_REGEN_EXPERT in Expert), or all at once at golden hoops.
 const LOCK_TIME=1,LOCK_CONE=.21,LOCK_RANGE=3000,MSL_REGEN=20,MSL_REGEN_EXPERT=60,pmissiles=[];
 let mslSt=[],lockTgt=null,lockT=0,mslCd=0,seekOsc=null,seekG=null;
@@ -926,18 +931,21 @@ const mslReady=()=>mslSt.filter(s=>s.ok).length;
 function armMsl(){if(!craft||!cur)return;mslSt=(craft.msl?craft.msl.rails:[]).map(()=>({ok:1,t:0}));(cur.mslMeshes||[]).forEach(m=>m.visible=!craft.internal)}
 function seekTone(st){if(!AC)return;if(!seekOsc){seekOsc=AC.createOscillator();seekOsc.type='triangle';seekG=AC.createGain();seekG.gain.value=0;seekOsc.connect(seekG).connect(master);seekOsc.start()}
   const tt=AC.currentTime;seekG.gain.setTargetAtTime(st?.05:0,tt,.03);if(st)seekOsc.frequency.setTargetAtTime(st==2?1250:330+40*Math.sin(tt*25),tt,.02)}   // growl, then lock tone
+// Anything can be locked: enemy aircraft and every kind of ground target. Ground targets are aimed at their middle.
+const tgtAlive=a=>a.userData.air?airs.includes(a)&&!a.userData.down:targets.includes(a);
+const aimPoint=a=>a.userData.air?a.position.clone():a.position.clone().setY(a.position.y+a.userData.ty.ht*.4);
 function updateSeeker(dt){mslCd-=dt;
   if(!dead)mslSt.forEach((s,i)=>{if(!s.ok&&(s.t-=dt)<=0){s.ok=1;if(cur.mslMeshes)cur.mslMeshes[i].visible=!craft.internal}});
   if(dead||!craft.msl||!mslReady()){lockTgt=null;lockT=0;seekTone(0);return}
-  const P=plane.position,f=new V(0,0,-1).applyQuaternion(plane.quaternion),angTo=a=>a.position.clone().sub(P).angleTo(f);
-  if(lockTgt&&(lockTgt.userData.down||!airs.includes(lockTgt)||angTo(lockTgt)>LOCK_CONE*1.5||lockTgt.position.distanceTo(P)>LOCK_RANGE*1.15)){lockTgt=null;lockT=0}
-  if(!lockTgt){let best=null,ba=LOCK_CONE;for(const a of airs)if(!a.userData.down&&a.position.distanceTo(P)<LOCK_RANGE){const an=angTo(a);if(an<ba){ba=an;best=a}}
+  const P=plane.position,f=new V(0,0,-1).applyQuaternion(plane.quaternion),angTo=a=>aimPoint(a).sub(P).angleTo(f);
+  if(lockTgt&&(!tgtAlive(lockTgt)||angTo(lockTgt)>LOCK_CONE*1.5||aimPoint(lockTgt).distanceTo(P)>LOCK_RANGE*1.15||!lineOfSight(aimPoint(lockTgt),P))){lockTgt=null;lockT=0}   // hills block the seeker
+  if(!lockTgt){let best=null,ba=LOCK_CONE;for(const a of [...airs,...targets])if(tgtAlive(a)&&aimPoint(a).distanceTo(P)<LOCK_RANGE){const an=angTo(a);if(an<ba&&lineOfSight(aimPoint(a),P)){ba=an;best=a}}
     if(best){lockTgt=best;lockT=0}}
   if(lockTgt)lockT=Math.min(LOCK_TIME,lockT+dt);
   seekTone(lockTgt?(lockT>=LOCK_TIME?2:1):0)}
 const locked=()=>lockTgt&&lockT>=LOCK_TIME;
 function fireMissile(){if(dead||!craft.msl||mslCd>0)return;const i=mslSt.findIndex(s=>s.ok);
-  if(i<0){msg('MISSILES RELOADING');return}if(!locked()){msg(lockTgt?'LOCKING... HOLD IT IN FRONT':'NO LOCK: POINT AT AN ENEMY AIRCRAFT');return}
+  if(i<0){msg('MISSILES RELOADING');return}if(!locked()){msg(lockTgt?'LOCKING... HOLD IT IN FRONT':'NO LOCK: POINT AT A TARGET');return}
   mslCd=.4;mslSt[i].ok=0;mslSt[i].t=mode===2?MSL_REGEN_EXPERT:MSL_REGEN;
   plane.updateMatrixWorld();const m=makeAim(),rm=cur.mslMeshes[i];rm.getWorldPosition(m.position);m.quaternion.copy(plane.quaternion);rm.visible=false;
   const f=new V(0,0,-1).applyQuaternion(plane.quaternion);
@@ -947,13 +955,15 @@ function fireMissile(){if(dead||!craft.msl||mslCd>0)return;const i=mslSt.findInd
 function updatePMissiles(dt){
   for(let i=pmissiles.length-1;i>=0;i--){const m=pmissiles[i],u=m.userData;u.t-=dt;
     let sp=u.v.length();sp=Math.min(750,sp+380*dt);   // rocket motor: up to ~750 m/s (Mach 2+)
-    const tg=u.tgt&&airs.includes(u.tgt)&&!u.tgt.userData.down?u.tgt:null;
-    if(tg&&u.t<8.85){const tp=tg.position.clone().addScaledVector(tg.userData.v,Math.min(3,m.position.distanceTo(tg.position)/sp));
+    const tg=u.tgt&&tgtAlive(u.tgt)?u.tgt:null;
+    if(tg&&u.t<8.85){const tp=aimPoint(tg);const dg=m.position.distanceTo(tp);if(tg.userData.air)tp.addScaledVector(tg.userData.v,Math.min(3,dg/sp));   // lead a moving target
+      else tp.y+=Math.min(80,dg*.08);   // loft over ground targets, so it doesn't skim into ridges on the way
       const des=tp.sub(m.position).normalize(),cur_=u.v.clone().normalize(),ang=cur_.angleTo(des);if(ang>1e-4)u.v.copy(cur_.lerp(des,Math.min(1,3.5*dt/ang)).normalize())}
     u.v.setLength(sp);let boom=u.t<0,hit=null;
     const ns=Math.max(1,Math.ceil(sp*dt/4));   // steps of at most 4 m so it can't skip through a target
     for(let k=0;k<ns&&!boom;k++){m.position.addScaledVector(u.v,dt/ns);
-      if(m.position.y<groundAt(m.position.x,m.position.z)){boom=true;break}
+      if(m.position.y<groundAt(m.position.x,m.position.z)){boom=true;if(tg&&!tg.userData.air&&Math.hypot(tg.position.x-m.position.x,tg.position.z-m.position.z)<hitR(tg))hit=tg;break}
+      if(tg&&!tg.userData.air&&hitsTarget(tg,m.position)){boom=true;hit=tg;break}   // ground target
       for(const a of airs)if(!a.userData.down&&(airHit(a,m.position)||a.position.distanceTo(m.position)<(a.userData.ty.r||10)+4)){boom=true;hit=a;break}}   // proximity fuse
     m.lookAt(airLocal.copy(m.position).sub(u.v));
     if((u.puff-=dt)<0){u.puff=.03;const p=explode(m.position,4,0xeeeeee,true);p.material.opacity=.5}   // smoke trail
