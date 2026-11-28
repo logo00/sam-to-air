@@ -13,12 +13,14 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Rain squalls under most towering cumulus: fly into one for rain, poor visibility and turbulence.
 - Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel), eight 250 lb GBU-39 small-diameter bombs in the internal bay (F-22).
   A diamond marker shows where the next bomb will land. Fun mode / Hard re-arm each rack after 6 s; Expert re-arms each rack after 25 s, or all at once at golden hoops.
-- Heat-seeking missiles on the A-10 (2 AIM-9) and F-22 (2 AIM-9X): hold any target (aircraft or ground target, in clear view) in front of you until the seeker locks (growl, then a high tone and a solid yellow box), then fire. Rails re-arm after 20 s (60 s in Expert) or at golden hoops. Enemy jets and helicopters sometimes answer with flares, decoying about a third of missiles.
+- Heat-seeking missiles on the A-10 (2 AIM-9) and F-22 (2 AIM-9X): hold any target (aircraft or ground target, in clear view) in front of you until the seeker locks (growl, then a high tone and a solid yellow box), then fire; without a lock a missile flies straight, unguided. Missiles come back one at a time, every 12 s (36 s in Expert), or all at once at golden hoops. Enemy jets and helicopters sometimes answer with flares, decoying about a third of missiles.
 - An ENEMY LOCK warning (with a two-tone alarm) whenever an enemy fighter or helicopter has you in its gun sights (Hard / Expert).
 - Enemy aircraft from your plane's era (WWI biplanes, WWII fighters or jets; 5 at a time, rising to 8 as your rank climbs), low-flying helicopter gunships (jet era) and zeppelins, marked with dashed boxes. They patrol in Fun mode and chase and shoot in Hard / Expert.
 - Overspeed: past never-exceed speed the airframe is stressed (buffeting, control flutter, rattling); in Expert, holding it too long breaks the plane up. Crashed and shot-down planes come apart into tumbling pieces.
 - Run ranks: you rank up every 60 rank points (1 per second alive, 10 per kill). Each rank adds +25% to every score and bonus for the rest of the run (rank 5 = x2, rank 9 = x3) and pays a rank-up bonus of 250 x the new rank.
-- Military targets with combo scoring: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
+- Scoring multipliers that run out: kill sprees (up to x8, reset after 6 s without a kill), long shots (+0.5x) and sniper shots over 1.5 km (+1x), upside-down kills (+1x) and low passes (+0.5x), each lasting 10-15 s. Homing-missile kills score plain points with no bonuses.
+- An original chiptune theme on the menu.
+- Military targets: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
 - A top-10 leaderboard with 3-letter initials (stored on this device). A run ends when you crash.
 - Three difficulties:
   - **Fun mode:** nothing shoots back.
@@ -39,6 +41,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 | G | Drop a bomb |
 | R | Fire a heat-seeking missile once LOCKED (A-10, F-22) |
 | P | Pause / resume |
+| Tab (hold) | Look behind |
 | E | Flares (Hard / Expert): fire them once a missile is under 900 m, or it re-locks |
 | F | Flaps (A-10, Spitfire, F-22) |
 | B | Speed brakes (A-10, F-22) |
