@@ -46,6 +46,23 @@ const H=(x,z)=>{let h=0,a=1,f=1/700;for(let i=0;i<5;i++){h+=a*vn(x*f,z*f);a*=.5;
 // so there is no big rebuild; tiles that fall far behind are freed.
 const TILE=600,TC=12,CS=TILE/TC,VIEW=5,TREEV=3,TCELL=30;
 const groundMat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
+// Close-up ground detail: when you fly very low (under ~20 m, where PULL UP shows; fading out by 45 m), the ground
+// near you gets a chunky pixel pattern worked out from its colour: speckles and tufts on grass, blocky patches on rock
+// and snow, fine grain on sand and dirt. It only changes brightness (so it suits Colours for Sam) and fades with distance.
+const groundLow={value:0};
+groundMat.onBeforeCompile=sh=>{sh.uniforms.uLow=groundLow;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPosD;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWPosD=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPosD;uniform float uLow;float hsD(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}')
+    .replace('#include <color_fragment>',`#include <color_fragment>
+      float fadeD=uLow*(1.-smoothstep(20.,110.,distance(vWPosD,cameraPosition)));
+      vec3 c=diffuseColor.rgb;fadeD*=1.-clamp((c.b-c.r)*4.-.4,0.,1.);   // water stays smooth
+      if(fadeD>.001){vec2 q=vWPosD.xz;
+        float n1=hsD(floor(q*2.)),n2=hsD(floor(q*.5)+17.),n3=hsD(floor(q*4.)+3.);   // 0.5 m, 2 m and 0.25 m pixels
+        float green=clamp((c.g-max(c.r,c.b))*6.,0.,1.),grey=1.-clamp((abs(c.r-c.g)+abs(c.g-c.b))*8.,0.,1.);
+        float v=mix(mix(n1*.75+n3*.25,n3*.6+n1*.4,1.-green),n2*.7+n1*.3,grey*(1.-green));   // grass / sand / rock patterns
+        diffuseColor.rgb*=1.+(v-.5)*mix(.5,.6,green)*fadeD;
+        float tuft=step(.8,n3)*green;diffuseColor.rgb*=1.-tuft*.28*fadeD;}   // darker grass tufts
+    `)}
 const trunkGeo=new T.CylinderGeometry(.5,.8,4,5).translate(0,2,0),trunkMat=new T.MeshLambertMaterial({color:0x5a3d22});
 const leafGeo=new T.ConeGeometry(4,10,6).translate(0,8,0),leafMat=new T.MeshLambertMaterial({color:0xffffff,flatShading:true});
 const tiles=new Map(),queue=[],col=new T.Color(),tc=new T.Color(),tm=new T.Object3D();let tileX=NaN,tileZ=NaN;
@@ -1334,7 +1351,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     plane.position.addScaledVector(vel,dt);
     const P=plane.position,alt=P.y-groundAt(P.x,P.z),tree=alt<20&&hitTree(P),bld=alt<40&&bldAt(P,4);
     if(alt<2||tree||bld)crash(bld?'HIT A BUILDING':tree?'HIT A TREE':'CRASHED');
-    curAlt=alt;
+    curAlt=alt;groundLow.value=1-Math.min(1,Math.max(0,(alt-20)/25));   // close-up ground detail when low
     if(craft.ufo&&(ufoLeft-=dt)<=0){ufoLeft=0;crash('TIME UP: THE UFO WENT HOME',true)}
     // Gatling gun: hold Q, 30 rounds/s. Heat builds while firing (about 3.5s from cold to overheated);
     // when it overheats the gun locks until it cools to 35%.
@@ -1390,7 +1407,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     bmEl.style.display=bs&&bs.z<1&&Math.abs(bs.x)<1&&Math.abs(bs.y)<1?'block':'none';
     if(bs){bmEl.style.left=(bs.x+1)/2*innerWidth+'px';bmEl.style.top=(1-bs.y)/2*innerHeight+'px';
       bmEl.classList.toggle('lock',targets.some(t=>Math.hypot(t.position.x-bi.p.x,t.position.z-bi.p.z)<bi.R+t.userData.rad))}
-  }else{retEl.style.display=warnEl.style.display=bmEl.style.display='none';cfo=0;cfEl.style.opacity=0;if(AC){const tt=AC.currentTime;engG.gain.setTargetAtTime(0,tt,.1);ufoG.gain.setTargetAtTime(0,tt,.3);gunG.gain.setTargetAtTime(0,tt,.02);windG.gain.setTargetAtTime(0,tt,.3);beepG.gain.setTargetAtTime(0,tt,.01)}if(boom)cam.lookAt(boom.position)}
+  }else{groundLow.value=0;retEl.style.display=warnEl.style.display=bmEl.style.display='none';cfo=0;cfEl.style.opacity=0;if(AC){const tt=AC.currentTime;engG.gain.setTargetAtTime(0,tt,.1);ufoG.gain.setTargetAtTime(0,tt,.3);gunG.gain.setTargetAtTime(0,tt,.02);windG.gain.setTargetAtTime(0,tt,.3);beepG.gain.setTargetAtTime(0,tt,.01)}if(boom)cam.lookAt(boom.position)}
   updateBullets(dt);updateBombs(dt);updateDebris(dt);if(!dead)updateSemi(dt);updateSparkles(dt);updateLaser(dt,!dead&&!!craft.laser&&!!(k.q||k.tFire)&&!overheat);
   if(cur.ring)cur.ring.rotation.y+=(1+spool*4)*dt;   // UFO light ring
 updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
