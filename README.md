@@ -9,11 +9,12 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.
 - Clouds of three kinds, mixed across the sky: fair-weather cumulus, flat stratus sheets and towering cumulus. Fly into one and the view whites out.
 - Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel), two 1,000 lb GBU-32 JDAMs in the internal bay (F-22).
-  A diamond marker shows where the next bomb will land. Normal / Hard re-arm each rack after 6 s; Expert reloads only at golden hoops.
+  A diamond marker shows where the next bomb will land. Fun mode / Hard re-arm each rack after 6 s; Expert reloads only at golden hoops.
+- Enemy aircraft from your plane's era (WWI biplanes, WWII fighters or jets) and zeppelins, marked with dashed boxes. They patrol in Fun mode and chase and shoot in Hard / Expert.
 - Military targets with combo scoring: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
 - A top-10 leaderboard with 3-letter initials (stored on this device). A run ends when you crash.
 - Three difficulties:
-  - **Normal**
+  - **Fun mode:** nothing shoots back.
   - **Hard:** SAM sites, AA guns, hull damage and flares.
   - **Expert:** Hard plus limited real ammunition loads.
 - Keyboard controls on desktop and twin thumb-pad touch controls on phones and tablets.
@@ -32,7 +33,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 | E | Flares (Hard / Expert): fire them once a missile is under 900 m, or it re-locks |
 | F | Flaps (A-10, Spitfire, F-22) |
 | B | Speed brakes (A-10, F-22) |
-| 1 2 3 4 then N H X | On the menu: pick an aircraft, then a difficulty |
+| 1 2 3 4 then F H X | On the menu: pick an aircraft, then a difficulty |
 | L | On the menu: leaderboard |
 | M | Sound on / off |
 | 0 | Colours for Sam on / off |
