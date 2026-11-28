@@ -5,10 +5,10 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 
 ## What's in it
 
-- Three aircraft with real-world speed envelopes and guns: **A-10 Warthog**, **Spitfire Mk IX** and **Sopwith Camel**.
+- Four aircraft with real-world speed envelopes and guns: **A-10 Warthog**, **Spitfire Mk IX**, **Sopwith Camel** and **F-22 Raptor** (supersonic, 9 g, stealthy: SAMs launch at shorter range).
 - Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.
 - Clouds of three kinds, mixed across the sky: fair-weather cumulus, flat stratus sheets and towering cumulus. Fly into one and the view whites out.
-- Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel).
+- Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel), two 1,000 lb GBU-32 JDAMs in the internal bay (F-22).
   A diamond marker shows where the next bomb will land. Normal / Hard re-arm each rack after 6 s; Expert reloads only at golden hoops.
 - Military targets with combo scoring: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
 - A top-10 leaderboard with 3-letter initials (stored on this device). A run ends when you crash.
@@ -30,9 +30,9 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 | Q (hold) | Fire |
 | G | Drop a bomb |
 | E | Flares (Hard / Expert): fire them once a missile is under 900 m, or it re-locks |
-| F | Flaps (A-10, Spitfire) |
-| B | Speed brakes (A-10) |
-| 1 2 3 then N H X | On the menu: pick an aircraft, then a difficulty |
+| F | Flaps (A-10, Spitfire, F-22) |
+| B | Speed brakes (A-10, F-22) |
+| 1 2 3 4 then N H X | On the menu: pick an aircraft, then a difficulty |
 | L | On the menu: leaderboard |
 | M | Sound on / off |
 | 0 | Colours for Sam on / off |

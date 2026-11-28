@@ -5,11 +5,11 @@
 <b>↑ ↓ / W S</b>  pitch   <b>← →</b>  roll   <b>A D</b>  yaw   <b>PgUp PgDn</b> or <b>X Z</b>  throttle
 <b>Q</b>  hold to fire (watch the heat bar; the circle shows where bullets will hit)
 <b>G</b>  drop a bomb (the diamond shows where it will land)
-<b>F</b>  flaps (A-10, Spitfire)   <b>B</b>  speed brakes (A-10)   <b>E</b>  flares (Hard, Expert)
+<b>F</b>  flaps (A-10, Spitfire, F-22)   <b>B</b>  speed brakes (A-10, F-22)   <b>E</b>  flares (Hard, Expert)
 Dodge missiles: turn hard when they get close, fly below 50 m, or flare (E) once one is under 900 m
 Golden hoops repair your plane (and reload ammo and bombs in Expert)
-Menu: <b>1 2 3</b>  A-10 / Spitfire / Camel, then <b>N H X</b>  Normal / Hard / Expert   <b>L</b>  leaderboard
-<b>M</b>  sound   <b>0</b>  colours for Sam   Hit targets fast for a combo (up to x5)</div><div id="c"><div><svg id="logo" hidden viewBox="0 0 120 120" width="120" height="120" aria-label="Sam to Air Flight Sim logo"><circle cx="60" cy="60" r="55" fill="#13263b" stroke="#ffd84a" stroke-width="5"/><path d="M24 96 Q52 64 92 26" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="5 4" opacity=".8"/><path d="M88 22 l11 -4 -4 11z" fill="#66e0ff"/><g fill="#c9d1d6" transform="translate(56 60) rotate(-20)"><rect x="-3" y="-24" width="6" height="40" rx="2"/><rect x="-28" y="-6" width="56" height="7" rx="1.5"/><rect x="-12" y="12" width="24" height="4"/><circle cx="-6" cy="7" r="3.5"/><circle cx="6" cy="7" r="3.5"/></g><text x="60" y="104" text-anchor="middle" fill="#ffd84a" font-family="monospace" font-weight="bold" font-size="10" letter-spacing="1">SAM TO AIR</text></svg><div id="cT">SAM TO AIR<br>FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10 Warthog</button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  Sopwith Camel</button></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>N</b>  Normal</button> <button id="bH"><b>H</b>  Hard: SAMs + AA guns</button> <button id="bX"><b>X</b>  Expert: + limited ammo</button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button></div></div></div><div id="lb" hidden></div>
+Menu: <b>1-4</b>  A-10 / Spitfire / Camel / F-22, then <b>N H X</b>  Normal / Hard / Expert   <b>L</b>  leaderboard
+<b>M</b>  sound   <b>0</b>  colours for Sam   Hit targets fast for a combo (up to x5)</div><div id="c"><div><svg id="logo" hidden viewBox="0 0 120 120" width="120" height="120" aria-label="Sam to Air Flight Sim logo"><circle cx="60" cy="60" r="55" fill="#13263b" stroke="#ffd84a" stroke-width="5"/><path d="M24 96 Q52 64 92 26" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="5 4" opacity=".8"/><path d="M88 22 l11 -4 -4 11z" fill="#66e0ff"/><g fill="#c9d1d6" transform="translate(56 60) rotate(-20)"><rect x="-3" y="-24" width="6" height="40" rx="2"/><rect x="-28" y="-6" width="56" height="7" rx="1.5"/><rect x="-12" y="12" width="24" height="4"/><circle cx="-6" cy="7" r="3.5"/><circle cx="6" cy="7" r="3.5"/></g><text x="60" y="104" text-anchor="middle" fill="#ffd84a" font-family="monospace" font-weight="bold" font-size="10" letter-spacing="1">SAM TO AIR</text></svg><div id="cT">SAM TO AIR<br>FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10 Warthog</button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  Sopwith Camel</button> <button data-c="f22"><b>4</b>  F-22 Raptor</button></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>N</b>  Normal</button> <button id="bH"><b>H</b>  Hard: SAMs + AA guns</button> <button id="bX"><b>X</b>  Expert: + limited ammo</button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button></div></div></div><div id="lb" hidden></div>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const V=T.Vector3,UP=new V(0,1,0),SUN=new V(.5,.4,-.6).normalize();
@@ -277,6 +277,28 @@ function buildCamel(){const g=new T.Group(),k=kit(g),kh=M_(0x6b6a3a),dark=M_(0x2
     flap:[],elv:[k.surf(2.4,.05,.4,0,.15,2.7)],rud:[k.surf(.05,.75,.4,0,.55,2.6)],brk:[],
     muzzles:[[new V(-.15,.62,-2.5),new V(.15,.62,-2.5)]],cam:new V(0,4,13)}}
 
+// Lockheed Martin F-22A Raptor: diamond-shaped wing (13.6 m span, 18.9 m long), chined nose, gold-tinted canopy,
+// twin canted fins, all-moving tailplanes, two flat thrust-vectoring nozzles with afterburner glow. Bombs ride in an
+// internal bay, so none hang outside. The 20 mm M61A2 sits in the right wing root.
+function buildF22(){const g=new T.Group(),k=kit(g),m=M_(0x8a9199),dark=M_(0x3a3f44);
+  const flat=(pts,th,y,mat)=>{const s=new T.Shape(pts.map(([x,z])=>new T.Vector2(x,z)));const geo=new T.ExtrudeGeometry(s,{depth:th,bevelEnabled:false}).rotateX(Math.PI/2);
+    const me=new T.Mesh(geo,mat);me.position.y=y;g.add(me);return me};
+  const sym=h=>[...h,...h.slice().reverse().map(([x,z])=>[-x,z])];   // mirror a right half into a full outline
+  k.box(2.4,1.1,11,0,0,1.2,m);k.cyl(.08,.75,5,0,0,-6.6,m,6);k.box(1.6,.7,3,0,.1,-3.5,m);                  // body, nose, forebody
+  k.box(.75,.55,2.6,0,.72,-4.6,M_(0x8a6a2a));                                                                 // gold-tinted canopy
+  for(const sx of [-1.45,1.45])k.box(.9,1.1,4.2,sx,-.05,-1.6,m);                                              // intakes
+  flat(sym([[1.2,-3.4],[6.8,2.2],[6.8,3.5],[1.2,4.4]]),.18,.05,m);                                             // wing
+  for(const sx of [-1,1]){const f=k.box(.12,2.7,2.8,sx*1.55,1.55,6.3,m);f.rotation.z=-sx*.47}                 // canted fins
+  for(const sx of [-.65,.65]){k.box(1.05,.75,1,sx,0,7.2,dark)}                                                // nozzles
+  const ab=[-.65,.65].map(sx=>{const a=new T.Mesh(new T.ConeGeometry(.42,4,8).rotateX(Math.PI/2).translate(0,0,2),new T.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.75}));
+    a.position.set(sx,0,7.7);a.visible=false;g.add(a);return a});
+  const spin=new T.Group();g.add(spin);   // nothing visible spins on a jet with an internal gun
+  return{g,spin,ab,ailL:[k.surf(1.9,.1,.55,-5.1,-.05,3.2)],ailR:[k.surf(1.9,.1,.55,5.1,-.05,3.2)],
+    flap:[k.surf(2.4,.1,.55,-2.7,-.05,3.75),k.surf(2.4,.1,.55,2.7,-.05,3.75)],
+    elv:[k.surf(3,.12,2.2,-2.6,0,7.1),k.surf(3,.12,2.2,2.6,0,7.1)],                                          // all-moving tailplanes
+    rud:[k.surf(.1,1.8,.7,-1.85,1.7,7.1),k.surf(.1,1.8,.7,1.85,1.7,7.1)],brk:[],
+    muzzles:[[new V(1.35,.45,-2.4)]],cam:new V(0,4.2,19)}}
+
 // Flight + weapons profiles. pitch/roll/yaw: control rates (rad/s); gmax: hardest pull (g);
 // thrust: m/s^2 at full power; spool: how fast the engine follows the throttle;
 // heatT: seconds of fire to overheat; hullHit: % per AA hit; converge: gun harmonisation range (m).
@@ -289,10 +311,13 @@ function buildCamel(){const g=new T.Group(),k=kit(g),kh=M_(0x6b6a3a),dark=M_(0x2
 //   (the A-10 shows 30 tracers/s for a gun that fires ~65 rounds/s).
 // Bombs (era-appropriate loads, set per aircraft in CRAFT.bombs as [type, x, y, z, pylon height] in metres):
 //   A-10: six Mk 82 500 lb bombs on wing pylons.  Spitfire Mk IX fighter-bomber: two 250 lb under the wings + one 500 lb
-//   under the fuselage.  Sopwith Camel: four 20 lb Cooper bombs in a rack under the fuselage.
-//   len / d: real size (m); R: blast radius in the game (m, generous: at least 30 for every bomb); vt: terminal velocity (sets the drag).
-const BOMB={mk82:{label:'MK 82',len:2.2,d:.27,R:40,vt:320,col:0x4d5a3c},gp500:{label:'500 LB',len:1.5,d:.33,R:38,vt:280,col:0x55583a},
-  gp250:{label:'250 LB',len:1.2,d:.26,R:32,vt:250,col:0x55583a},cooper:{label:'COOPER',len:.62,d:.13,R:30,vt:150,col:0x6a6a5a}};
+//   under the fuselage.  Sopwith Camel: four 20 lb Cooper bombs in a rack under the fuselage.  F-22: two 1,000 lb GBU-32 JDAMs
+//   in the internal bay (CRAFT.internal: they don't show on the model).
+//   len / d: real size (m); R: blast radius in the game (m, generous: at least 30 for every bomb); vt: terminal velocity (sets the drag;
+//   from mass, diameter and a drag coefficient of ~0.25-0.3: heavy, streamlined bombs barely slow down, so in a dive they keep
+//   up with the plane unless it is under heavy power).
+const BOMB={mk82:{label:'MK 82',len:2.2,d:.27,R:40,vt:500,col:0x4d5a3c},gp500:{label:'500 LB',len:1.5,d:.33,R:38,vt:430,col:0x55583a},
+  gp250:{label:'250 LB',len:1.2,d:.26,R:32,vt:380,col:0x55583a},gbu32:{label:'GBU-32',len:3,d:.36,R:46,vt:495,col:0x6a6f60},cooper:{label:'COOPER',len:.62,d:.13,R:30,vt:210,col:0x6a6a5a}};
 const CRAFT={
   a10:  {name:'A-10 WARTHOG',build:buildA10,stall:120,flapStall:100,vmax:380,vne:450,thrust:4,gmax:7,pitch:1.3,roll:2,yaw:.6,spool:.8,flaps:1,brakes:1,
          guns:[{rate:30,bspd:1010,dmg:1,life:1.4,tracer:'gau',snd:'gau',rounds:1174,per:2,label:'30MM'}],converge:0,heatT:3.5,hullHit:8,gunHz:65,engHz:45,engWave:'sawtooth',dial:500,
@@ -302,7 +327,13 @@ const CRAFT={
          bombs:[['gp250',-2.5,-.65,-.9,.08],['gp250',2.5,-.65,-.9,.08],['gp500',0,-.67,-.7,.06]]},
   camel:{name:'SOPWITH CAMEL',build:buildCamel,stall:42,flapStall:42,vmax:100,vne:140,thrust:3,gmax:5,pitch:1.8,roll:3.2,yaw:1.4,spool:3,flaps:0,brakes:0,
          guns:[{rate:16,bspd:745,dmg:.15,life:1,tracer:'mg',snd:'vickers',rounds:1000,per:1,label:'.303'}],converge:0,heatT:8,hullHit:16,gunHz:0,engHz:30,engWave:'square',jam:1,dial:200,
-         bombs:[['cooper',-.13,-.55,-.55,0],['cooper',.13,-.55,-.55,0],['cooper',-.13,-.55,.1,0],['cooper',.13,-.55,.1,0]]}};
+         bombs:[['cooper',-.13,-.55,-.55,0],['cooper',.13,-.55,-.55,0],['cooper',-.13,-.55,.1,0],['cooper',.13,-.55,.1,0]]},
+  // F-22A: ~800 kt at low level (about Mach 1.2; faster only at altitude), thrust greater than weight (two F119s, ~310 kN wet, ~29 t),
+  //   9 g with thrust vectoring. M61A2 20 mm, ~6,000/min (100 rounds/s, shown as 30 tracers/s), 1,050 m/s, 480 rounds.
+  //   stealth: SAM sites only launch inside 60% of their usual range.
+  f22:  {name:'F-22 RAPTOR',build:buildF22,stall:115,flapStall:100,vmax:800,vne:950,thrust:10,gmax:9,pitch:2,roll:4,yaw:1,spool:1.2,flaps:1,brakes:1,
+         guns:[{rate:30,bspd:1050,dmg:.6,life:1.4,tracer:'gau',snd:'gau',rounds:480,per:3,label:'20MM'}],converge:0,heatT:3,hullHit:10,gunHz:100,engHz:50,engWave:'sawtooth',dial:1000,
+         stealth:.6,internal:1,bombs:[['gbu32',-.45,-.6,1.5,0],['gbu32',.45,-.6,1.5,0]]}};
 const built={};let craft,craftId,cur;const muzzleIdx=[0,0],gunAccs=[0,0],lastGunSnd=[0,0],ammo=[Infinity,Infinity];
 // Difficulty: mode 0 = Normal, 1 = Hard (SAMs, AA guns, hull damage, flares), 2 = Expert (Hard + limited ammo).
 // Expert: real ammunition loads, refilled at repair hoops and on respawn. Normal and Hard: unlimited.
@@ -316,7 +347,7 @@ onkeydown=e=>{initAudio();if(lbOpen){lbKey(e);return}const kk=e.key.toLowerCase(
   if(++keysPressed==3)document.getElementById('i').style.opacity=0;
   if(kk=='m')toggleSound();
   if(kk=='f'&&craft.flaps)flapOn^=1;if(kk=='b'&&craft.brakes)brkOn^=1;if(kk=='0'){setPalette(!cbMode);updateOpts()}
-  if(dead){if(kk=='l')lbShow({});if(kk>='1'&&kk<='3')setCraft(['a10','spit','camel'][kk-1]);if(kk=='n')reset(0);if(kk=='h')reset(1);if(kk=='x')reset(2);return}   // pick difficulty to (re)start
+  if(dead){if(kk=='l')lbShow({});if(kk>='1'&&kk<='4')setCraft(['a10','spit','camel','f22'][kk-1]);if(kk=='n')reset(0);if(kk=='h')reset(1);if(kk=='x')reset(2);return}   // pick difficulty to (re)start
   if(kk=='e')dropFlares();if(kk=='g')dropBomb();   // Q (gun) is read while held, in the game loop
 };onkeyup=e=>k[e.key.toLowerCase()]=0;
 // World scale: 1 unit = 1 metre, time is real time, so speeds are m/s and G is real gravity.
@@ -557,7 +588,7 @@ function updateThreats(dt){
     const P=plane.position,f=new V(0,0,-1).applyQuaternion(plane.quaternion);
     for(const tg of targets){if(!tg.userData.ty.sam)continue;tg.userData.cd-=dt;
       const to=tg.position.clone().sub(P),d=to.length();
-      if(tg.userData.cd<=0&&d<tg.userData.range&&curAlt>=LOW_RADAR&&missiles.length<2&&to.normalize().dot(f)>.82){launch(tg);tg.userData.cd=7+Math.random()*4}}
+      if(tg.userData.cd<=0&&d<tg.userData.range*(craft.stealth||1)&&curAlt>=LOW_RADAR&&missiles.length<2&&to.normalize().dot(f)>.82){launch(tg);tg.userData.cd=7+Math.random()*4}}
     // AA guns track you all the time, but only open fire when you are within eyesight: under AA_RANGE,
     // nothing (hills, mountains) between you and the gun, and in front of you
     // (within about 50 degrees of the nose, under 1700 m away): 1.2s bursts, 10 rounds/s, then 4-6s pause
@@ -580,7 +611,8 @@ function updateThreats(dt){
     if(u.tgt&&u.tgt!==plane&&!flares.includes(u.tgt)){u.tgt=null;u.t=Math.min(u.t,1)}   // its flare burnt out
     if(u.tgt===plane&&!dead&&curAlt<LOW_RADAR){u.tgt=null;u.t=Math.min(u.t,2);msg('BELOW RADAR: MISSILE LOST LOCK')}
     u.fuel-=dt;let sp=u.v.length();
-    if(u.fuel>0)sp=Math.min(MSPD,sp+170*dt);else{sp=Math.max(60,sp-35*dt);u.v.y-=G*dt}   // motor burnt out: slows and drops
+    if(u.fuel>0)sp=Math.min(Math.max(MSPD,1.3*VMAX_KT/KT),sp+170*dt);   // (always faster than the fastest jet)
+    else{sp=Math.max(60,sp-35*dt);u.v.y-=G*dt}   // motor burnt out: slows and drops
     if(u.tgt&&u.t<13.5&&u.fuel>0){   // aim where the target will be (lead), turning at most MTURN rad/s
       const tp=u.tgt.position.clone();if(u.tgt===plane)tp.addScaledVector(vel,Math.min(2,m.position.distanceTo(tp)/sp));
       const des=tp.sub(m.position).normalize(),cur=u.v.clone().normalize(),ang=cur.angleTo(des);
@@ -634,7 +666,7 @@ function needle(cx,cy,f,len,col,w){const a=ang(f);gc.strokeStyle=col;gc.lineWidt
 function drawGauges(spd,acc,ST){
   gc.clearRect(0,0,250,132);
   // airspeed
-  const DM=craft.dial,DT=DM==500?[0,100,200,300,400,500]:[0,40,80,120,160,200];
+  const DM=craft.dial,DT=DM==1000?[0,200,400,600,800,1000]:DM==500?[0,100,200,300,400,500]:[0,40,80,120,160,200];
   let cx=62,cy=dial(cx,'KNOTS',DT,DM);const kt=spd*KT;
   gc.save();gc.setLineDash([4,3]);gc.strokeStyle='#ffd84a';gc.lineWidth=5;gc.beginPath();gc.arc(cx,cy,51,A0,ang(ST*KT/DM));gc.stroke();   // stall zone
   gc.strokeStyle='#fff';gc.beginPath();gc.arc(cx,cy,51,ang(VNE_KT/DM),A0+SWEEP);gc.stroke();gc.restore();   // over never-exceed speed
@@ -697,7 +729,7 @@ function makeBomb(ty){if(!ty.parts){const r=ty.d/2,L=ty.len;
 function addRack(c,cr){const rk=new T.Group();rk.scale.setScalar(1/c.g.scale.x);c.g.add(rk);const py=M_(0x50565a);
   c.rackMeshes=cr.bombs.map(([ty,x,y,z,ph])=>{const ty_=BOMB[ty],b=makeBomb(ty_);b.position.set(x,y,z);rk.add(b);
     if(ph){const p=new T.Mesh(new T.BoxGeometry(.1,ph,ty_.len*.45),py);p.position.set(x,y+ty_.d/2+ph/2,z);rk.add(p)}return b});return c}
-function armBombs(){if(!craft||!cur)return;bombSt=craft.bombs.map(()=>({ok:1,t:0}));cur.rackMeshes.forEach(m=>m.visible=true)}
+function armBombs(){if(!craft||!cur)return;bombSt=craft.bombs.map(()=>({ok:1,t:0}));cur.rackMeshes.forEach(m=>m.visible=!craft.internal)}
 const bombsReady=()=>bombSt.filter(s=>s.ok).length;
 const bombStep=(v,ty,h)=>{const s=v.length();v.y-=G*h;v.multiplyScalar(1-G*s/(ty.vt*ty.vt)*h)};   // drag = G at terminal velocity
 function dropBomb(){if(dead||bombCd>0)return;const i=bombSt.findIndex(s=>s.ok);
@@ -719,7 +751,7 @@ function detonate(p,ty){const R=ty.R,water=groundAt(p.x,p.z)<1&&p.y<3;
   if(!dead&&mode){const d=plane.position.distanceTo(p);
     if(d<R*1.5){hull-=Math.round(60*(1-d/(R*1.5)));msg('CAUGHT IN YOUR OWN BLAST');explode(plane.position,4,AA_HIT,true);if(hull<=0){hull=0;crash('CAUGHT IN BLAST')}}}}
 function updateBombs(dt){bombCd-=dt;
-  if(mode<2&&!dead)bombSt.forEach((s,i)=>{if(!s.ok&&(s.t-=dt)<=0){s.ok=1;cur.rackMeshes[i].visible=true}});
+  if(mode<2&&!dead)bombSt.forEach((s,i)=>{if(!s.ok&&(s.t-=dt)<=0){s.ok=1;cur.rackMeshes[i].visible=!craft.internal}});
   for(let i=bombs.length-1;i>=0;i--){const b=bombs[i],u=b.userData;u.t-=dt;let hit=false;
     const ns=Math.max(1,Math.ceil(u.v.length()*dt/4));   // steps of at most 4 m, like bullets
     for(let s=0;s<ns&&!hit;s++){bombStep(u.v,u.ty,dt/ns);b.position.addScaledVector(u.v,dt/ns);
@@ -735,7 +767,7 @@ function bombImpact(){const i=bombSt.findIndex(s=>s.ok);if(i<0)return null;const
 // the board pops up, and if the score makes the top 10 you first enter initials (type letters, or tap the arrows).
 // L on the menu (or the Leaderboard button) shows it any time.
 const LB_KEY='samToAirScores',LB_N=10,lbEl=document.getElementById('lb'),AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const CRAFT_SHORT={a10:'A-10',spit:'SPITFIRE',camel:'CAMEL'},MODE_SHORT=['NORMAL','HARD','EXPERT'];
+const CRAFT_SHORT={a10:'A-10',spit:'SPITFIRE',camel:'CAMEL',f22:'F-22'},MODE_SHORT=['NORMAL','HARD','EXPERT'];
 let lbOpen=null,lastIni='AAA';try{const v=localStorage.getItem('samToAirInitials');if(/^[A-Z]{3}$/.test(v))lastIni=v}catch(e){}
 function lbLoad(){try{const a=JSON.parse(localStorage.getItem(LB_KEY)||'[]');
   return Array.isArray(a)?a.filter(e=>e&&/^[A-Z]{3}$/.test(e.n)&&Number.isFinite(e.s)).sort((x,y)=>y.s-x.s).slice(0,LB_N):[]}catch(e){return[]}}
@@ -858,7 +890,8 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     if(heat>=1){heat=1;overheat=true;msg(craft.jam?'GUNS JAMMED':'GUN OVERHEATED');beep(200,.4,.1)}
     if(overheat&&heat<.35)overheat=false;
     if(cur.spinGun){gunSpin+=((firing?45:0)-gunSpin)*(1-Math.exp(-4*dt));cur.spin.rotation.z+=gunSpin*dt}   // A-10 gatling barrels
-    else cur.spin.rotation.z+=(12+spool*starve*60)*dt;                                                      // propeller
+    else cur.spin.rotation.z+=(12+spool*starve*60)*dt;
+    if(cur.ab)for(const a of cur.ab){a.visible=spool>.85;a.scale.set(1,1,.6+(spool-.85)*6+Math.random()*.15)}   // afterburner                                                      // propeller
     hfEl.style.width=heat*100+'%';hfEl.className=overheat?'over':heat>.7?'hot':'';hlEl.textContent=overheat?(craft.jam?'JAMMED: CLEARING':'OVERHEATED: COOLING'):'GUN HEAT';
     huEl.style.width=hull+'%';hulEl.textContent='HULL '+Math.ceil(hull)+'%';
     // altitude meter (0-2000 ft) and low-altitude warning (20 or below)
