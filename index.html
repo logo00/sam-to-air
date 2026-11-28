@@ -851,7 +851,7 @@ function drawAirBrackets(){let n=0;const fh=innerHeight/2/Math.tan(cam.fov*Math.
 // playing the game shares; without them, or when it can't be reached, each device keeps its own top 10.
 // The key is Supabase's public (anon / publishable) key, which is meant to be in web pages; the table only allows
 // reading and adding scores.
-const SB_URL='',SB_KEY='';
+const SB_URL='https://zxcodrsabjmkfdbjwyte.supabase.co',SB_KEY='sb_publishable_UYymTfG89lpTPwxlgbCxXg_sfpCHKBA';
 const LB_KEY='samToAirScores',LB_N=10,lbEl=document.getElementById('lb'),AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const CRAFT_SHORT={a10:'A-10',spit:'SPITFIRE',camel:'CAMEL',f22:'F-22'},MODE_SHORT=['FUN','HARD','EXPERT'];
 let lbOpen=null,lastIni='AAA';try{const v=localStorage.getItem('samToAirInitials');if(/^[A-Z]{3}$/.test(v))lastIni=v}catch(e){}
