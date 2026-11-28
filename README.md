@@ -51,3 +51,7 @@ In the repository, go to **Settings → Pages**, set **Source** to **Deploy from
 After a minute or two the game is live at `https://<your-user>.github.io/<this-repo>/`.
 
 To run it locally, open `index.html` in a browser while online (three.js loads from a CDN).
+
+## App Store version
+
+The repository also contains an iPhone and iPad app built with Capacitor (`ios/`, `capacitor.config.json`, `codemagic.yaml`). It plays offline, with its 3D library bundled in, and has ads from Google AdMob: a rewarded "continue" offer and a full-screen ad after every third finished run. The website stays ad-free. See [APPSTORE.md](APPSTORE.md) for the full steps to publish it, and run `npm run build` to rebuild the app's web files.

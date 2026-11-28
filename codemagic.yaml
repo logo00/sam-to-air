@@ -1,0 +1,33 @@
+# Codemagic (codemagic.io) builds the iOS app in the cloud, so no Mac is needed, and uploads it to TestFlight.
+# One-time setup in Codemagic: add this repo, then under Teams > Integrations > Developer Portal add an
+# App Store Connect API key and name it "SamToAir ASC key". See APPSTORE.md, step 5.
+workflows:
+  ios-release:
+    name: iOS release (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: SamToAir ASC key
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.samtoair.flightsim
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Install packages
+        script: npm ci
+      - name: Build the game files and copy them into the iOS project
+        script: npm run build && npx cap sync ios
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Use the Codemagic build number
+        script: sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
+      - name: Build the IPA
+        script: xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
