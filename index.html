@@ -1035,11 +1035,20 @@ const airEra=()=>craftId==='camel'||craftId==='wright'?'bi':craftId==='spit'?'ww
 function spawnAir(){if(dead)return;const P0=plane.position;
   const cnt=k=>airs.filter(a=>!a.userData.down&&(k=='zep'?a.userData.ty.zep:k=='heli'?a.userData.ty.heli:!a.userData.ty.zep&&!a.userData.ty.heli)).length;
   const maxF=Math.min(8,5+Math.floor((rank-1)/2)),era=airEra();   // more fighters as your rank climbs
-  const ty=cnt('f')<maxF?AIRTYPES[era]:era=='jet'&&cnt('heli')<3?AIRTYPES.heli:cnt('zep')<1?AIRTYPES.zep:null;if(!ty)return;
+  const nf=cnt('f'),ty=nf<maxF?AIRTYPES[era]:era=='jet'&&cnt('heli')<3?AIRTYPES.heli:cnt('zep')<1?AIRTYPES.zep:null;if(!ty)return;
   const a=Math.random()*Math.PI*2,d=1800+Math.random()*1200,x=P0.x+Math.cos(a)*d,z=P0.z+Math.sin(a)*d;
-  const g=new T.Group();ty.make(g);g.position.set(x,ty.heli?H(x,z)+60+Math.random()*60:Math.max(H(x,z),curAltGround())+(ty.zep?500+Math.random()*500:300+Math.random()*600),z);
-  const h=Math.random()*Math.PI*2;Object.assign(g.userData,{ty,air:true,hp:ty.hp,v:new V(Math.cos(h),0,Math.sin(h)).multiplyScalar(ty.spd),wp:null,burst:0,cd:2,shotAcc:0,puff:0});   // (keeps the rotor set by make)
-  g.traverse(o=>o.castShadow=true);scene.add(g);airs.push(g)}
+  const fighter=!ty.zep&&!ty.heli,size=fighter&&maxF-nf>=2&&Math.random()<.4?Math.min(maxF-nf+1,3+(Math.random()<.5)):1;   // sometimes a squadron of 3-4
+  const h=size>1?Math.atan2(P0.z-z,P0.x-x)+(Math.random()-.5)*1.2:Math.random()*Math.PI*2,y0=ty.heli?H(x,z)+60+Math.random()*60:Math.max(H(x,z),curAltGround())+(ty.zep?500+Math.random()*500:300+Math.random()*600);   // squadrons head your way
+  const sq=size>1?{lead:null,t:20+Math.random()*25,broken:false}:null,fw=new V(Math.cos(h),0,Math.sin(h)),rt=new V(-fw.z,0,fw.x);
+  for(let k=0;k<size;k++){const slot=k?{b:45*Math.ceil(k/2),s:(k%2?-1:1)*40*Math.ceil(k/2),u:(k>2?8:0)}:null;   // a V: wingmen 45 m back and 40 m out per step
+    const g=new T.Group();ty.make(g);g.position.set(x,y0,z);if(slot)g.position.addScaledVector(fw,-slot.b).addScaledVector(rt,slot.s).y+=slot.u;
+    Object.assign(g.userData,{ty,air:true,hp:ty.hp,v:fw.clone().multiplyScalar(ty.spd),wp:null,burst:0,cd:2,shotAcc:0,puff:0,sq,slot});   // (keeps the rotor set by make)
+    if(sq&&!k)sq.lead=g;g.traverse(o=>o.castShadow=true);scene.add(g);airs.push(g)}}
+// A squadron flies in formation until it breaks: the leader spots you (Easy and up), one of them is hit or the leader is
+// lost, or its patrol time runs out. Then they split up and each fights on its own.
+function breakSquadron(sq,why){if(sq.broken)return;sq.broken=true;let near=false;
+  for(const a of airs)if(a.userData.sq===sq){a.userData.sq=null;a.userData.wp=null;if(a.position.distanceTo(plane.position)<2200)near=true}
+  if(near&&why)msg(why)}
 const curAltGround=()=>plane.position.y-curAlt;
 // Is point p inside the generous hit zone of air target a?
 const airLocal=new V();
@@ -1065,8 +1074,17 @@ function updateAir(dt){const P=plane.position;
     if(d>4500){scene.remove(a);airs.splice(i,1);continue}
     const dir=u.v.clone().normalize();let des;
     const toH=new V(to.x,0,to.z).normalize(),dirH=new V(dir.x,0,dir.z).normalize();   // flat directions (helicopters look and aim by heading: you're usually above them)
-    const sees=!dead&&mode&&!ty.zep&&d<1600&&(ty.heli?toH.dot(dirH)>0:to.clone().normalize().dot(dir)>.3);   // Hard / Expert: it has seen you, so it chases you
-    if(sees)des=P.clone().addScaledVector(vel,Math.min(2,d/400)).sub(a.position).normalize();
+    const sees=!dead&&mode&&!ty.zep&&d<1600&&(ty.heli?toH.dot(dirH)>0:to.clone().normalize().dot(dir)>.3);   // Easy and up: it has seen you, so it chases you
+    const sq=u.sq;let spdK=1,wing=false;
+    if(sq){const L=sq.lead;
+      if(u.hp<ty.hp||!airs.includes(L)||L.userData.down)breakSquadron(sq,'SQUADRON BREAKING!');
+      else if(L===a){sq.t-=dt;if(sees&&d<1300)breakSquadron(sq,'SQUADRON BREAKING: THEY\'VE SEEN YOU!');else if(sq.t<=0)breakSquadron(sq,d<2200?'SQUADRON SPLITTING UP':'')}
+      else wing=true}
+    if(wing&&!sq.broken){const L=sq.lead,lu=L.userData,lf=lu.v.clone().normalize(),lr=new V(-lf.z,0,lf.x).normalize(),s_=u.slot;   // wingman: hold the slot on the leader
+      const slotP=L.position.clone().addScaledVector(lf,-s_.b).addScaledVector(lr,s_.s);slotP.y+=s_.u;
+      des=slotP.clone().addScaledVector(lu.v,1.2).sub(a.position).normalize();   // aim a little ahead of the slot
+      spdK=Math.max(.8,Math.min(1.35,1+slotP.clone().sub(a.position).dot(lf)/150))}   // speed up to catch up, ease off if ahead
+    else if(sees&&!(sq&&!sq.broken))des=P.clone().addScaledVector(vel,Math.min(2,d/400)).sub(a.position).normalize();
     else{if(!u.wp||a.position.distanceTo(u.wp)<300){const an=Math.random()*Math.PI*2,r=500+Math.random()*1500;
         u.wp=new V(P.x+Math.cos(an)*r,0,P.z+Math.sin(an)*r);u.wp.y=H(u.wp.x,u.wp.z)+(ty.zep?600:ty.heli?80:350+Math.random()*500)}
       des=u.wp.clone().sub(a.position).normalize()}
@@ -1081,10 +1099,10 @@ function updateAir(dt){const P=plane.position;
     // turn the heading and the climb angle separately (a straight blend toward a target behind it would swing it
     // through a vertical loop, often straight at the ground); pull harder when the ground is close
     let hd=Math.atan2(dir.z,dir.x),pt=Math.asin(Math.max(-1,Math.min(1,dir.y)));
-    const dh=((Math.atan2(des.z,des.x)-hd+Math.PI*3)%(Math.PI*2))-Math.PI,pd=Math.asin(Math.max(-1,Math.min(1,des.y)))-pt,tr=ty.turn*dt;
+    const dh=((Math.atan2(des.z,des.x)-hd+Math.PI*3)%(Math.PI*2))-Math.PI,pd=Math.asin(Math.max(-1,Math.min(1,des.y)))-pt,tr=ty.turn*dt*(wing?1.6:1);
     hd+=Math.max(-tr,Math.min(tr,dh));pt+=Math.max(-tr*(clear<150&&!ty.zep?2.5:1.2),Math.min(tr*(clear<150&&!ty.zep?2.5:1.2),pd));
     dir.set(Math.cos(pt)*Math.cos(hd),Math.sin(pt),Math.cos(pt)*Math.sin(hd));const ang=Math.abs(dh),side=dh;
-    u.v.copy(dir).multiplyScalar(ty.spd);
+    u.v.copy(dir).multiplyScalar(ty.spd*spdK);
     if(ty.heli){const gh=H(a.position.x,a.position.z);let want=gh;for(const dd of [60,140,240,360]){const q=a.position.clone().addScaledVector(dir,dd);want=Math.max(want,H(q.x,q.z))}want+=90;   // hug the terrain:
       u.v.y=Math.max(-12,Math.min(45,(want-a.position.y)*1.2))}   // climb (fast) or sink (gently) toward 90 m above the ground ahead
     if(ty.zep&&clear<450)u.v.y=Math.min(6,(450-clear)*.05);   // zeppelins valve ballast to rise over high ground
