@@ -24,7 +24,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Menu music: 10 public-domain British and American military marches (The British Grenadiers, The Girl I Left Behind Me, Yankee Doodle, Battle Hymn of the Republic, Anchors Aweigh, and Sousa's Stars and Stripes Forever, Liberty Bell, El Capitan, King Cotton and Hands Across the Sea), played like an old PC speaker (one square-wave voice), a random one each time. Melodies from Wikipedia's scores and the Mutopia Project's public-domain Sousa editions.
 - Military targets: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
 - Each session starts by asking for your 3-letter initials (filled in with your last ones, so it's one tap). They're used on the leaderboard and shown to other co-op players.
-- A top-10 leaderboard with 3-letter initials (stored on this device). A run ends when you crash.
+- A top-10 leaderboard for each difficulty (Fun, Easy, Hard, Expert), shared online, with 3-letter initials. It opens on the difficulty you played; swipe, tap the arrows or press ← → for the others. A run ends when you crash.
 - Four difficulties:
   - **Fun mode:** nothing shoots back.
   - **Easy:** like Hard (SAMs, AA guns, enemy fighters shooting, hull damage, flares) with Fun mode's reloads, but everything fires half as often and hits do half damage. A missile hit takes 50% of your hull instead of killing you outright.
