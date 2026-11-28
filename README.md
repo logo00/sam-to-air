@@ -28,7 +28,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 | PgUp PgDn or X Z | Throttle |
 | Q (hold) | Fire |
 | G | Drop a bomb |
-| E | Flares (Hard / Expert) |
+| E | Flares (Hard / Expert): fire them once a missile is under 900 m, or it re-locks |
 | F | Flaps (A-10, Spitfire) |
 | B | Speed brakes (A-10) |
 | 1 2 3 then N H X | On the menu: pick an aircraft, then a difficulty |

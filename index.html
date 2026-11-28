@@ -6,7 +6,7 @@
 <b>Q</b>  hold to fire (watch the heat bar; the circle shows where bullets will hit)
 <b>G</b>  drop a bomb (the diamond shows where it will land)
 <b>F</b>  flaps (A-10, Spitfire)   <b>B</b>  speed brakes (A-10)   <b>E</b>  flares (Hard, Expert)
-Dodge missiles: turn hard when they get close, or fly below 50 m
+Dodge missiles: turn hard when they get close, fly below 50 m, or flare (E) once one is under 900 m
 Golden hoops repair your plane (and reload ammo and bombs in Expert)
 Menu: <b>1 2 3</b>  A-10 / Spitfire / Camel, then <b>N H X</b>  Normal / Hard / Expert   <b>L</b>  leaderboard
 <b>M</b>  sound   <b>0</b>  colours for Sam   Hit targets fast for a combo (up to x5)</div><div id="c"><div><svg id="logo" hidden viewBox="0 0 120 120" width="120" height="120" aria-label="Sam to Air Flight Sim logo"><circle cx="60" cy="60" r="55" fill="#13263b" stroke="#ffd84a" stroke-width="5"/><path d="M24 96 Q52 64 92 26" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="5 4" opacity=".8"/><path d="M88 22 l11 -4 -4 11z" fill="#66e0ff"/><g fill="#c9d1d6" transform="translate(56 60) rotate(-20)"><rect x="-3" y="-24" width="6" height="40" rx="2"/><rect x="-28" y="-6" width="56" height="7" rx="1.5"/><rect x="-12" y="12" width="24" height="4"/><circle cx="-6" cy="7" r="3.5"/><circle cx="6" cy="7" r="3.5"/></g><text x="60" y="104" text-anchor="middle" fill="#ffd84a" font-family="monospace" font-weight="bold" font-size="10" letter-spacing="1">SAM TO AIR</text></svg><div id="cT">SAM TO AIR<br>FLIGHT SIM</div><div class="ch">Choose aircraft</div><div id="craftBtns"><button data-c="a10"><b>1</b>  A-10 Warthog</button> <button data-c="spit"><b>2</b>  Spitfire</button> <button data-c="camel"><b>3</b>  Sopwith Camel</button></div><div class="ch">Choose difficulty to fly</div><button id="bN"><b>N</b>  Normal</button> <button id="bH"><b>H</b>  Hard: SAMs + AA guns</button> <button id="bX"><b>X</b>  Expert: + limited ammo</button><div class="ch">Options</div><div id="opts"><button id="oSnd"><b>M</b>  Sound: on</button> <button id="oCB"><b>0</b>  Colours for Sam: off</button> <button id="oLB"><b>L</b>  Leaderboard</button></div></div></div><div id="lb" hidden></div>
@@ -313,7 +313,7 @@ function setCraft(id){
   try{localStorage.setItem('samToAirCraft',id)}catch(e){}
 }let brkOn=0,brk=0,accS=0,prevSpd=100,stalled=false,turnRate=0,prevDir=new V(0,0,-1),spool=.5,heat=0,overheat=false,gunAcc=0,gunSpin=0,hull=100,invT=0,thr,dead,boom,flapOn=0,fl=0,dp=0,dr=0,dy=0,last=performance.now();
 // Flares never run out for good: up to FLARE_MAX, and one comes back every FLARE_REGEN seconds.
-const FLARE_MAX=8,FLARE_REGEN=3;let mode=0,flaresLeft=0,flareCd=0,flareRegen=0;
+const FLARE_MAX=8,FLARE_REGEN=3,FLARE_EARLY=900;let mode=0,flaresLeft=0,flareCd=0,flareRegen=0;
 function reset(m){
   if(m!==mode){mode=m;targets.forEach(removeTarget);targets.length=0}     // fresh targets when difficulty changes
   flaresLeft=FLARE_MAX;flareRegen=0;missiles.forEach(o=>scene.remove(o));missiles.length=0;ebullets.forEach(o=>scene.remove(o));ebullets.length=0;
@@ -516,7 +516,10 @@ function dropFlares(){
   for(let i=0;i<4;i++){const f=new T.Mesh(flGeo2,flMat2);f.position.copy(plane.position);
     f.userData={v:vel.clone().multiplyScalar(.4).add(new V((Math.random()-.5)*90,-15-Math.random()*30,(Math.random()-.5)*90)),t:3.5};
     scene.add(f);flares.push(f);made.push(f)}
-  missiles.forEach((o,i)=>{if(o.userData.tgt===plane&&o.position.distanceTo(plane.position)>40)o.userData.tgt=made[i%4]});
+  // Each missile chasing you goes for a flare. Fired too early (missile still over FLARE_EARLY away), the seeker sees the
+  // flare fall away from you and re-locks about a second later, if you are still in front of it.
+  missiles.forEach((o,i)=>{const d=o.position.distanceTo(plane.position);if(o.userData.tgt===plane&&d>40){o.userData.tgt=made[i%4];
+    o.userData.relock=d>FLARE_EARLY?1+Math.random()*.5:null}});
   noiseHit(.4,.25,4000,1500,'highpass');   // flare pop
 }
 function updateThreats(dt){
@@ -543,6 +546,9 @@ function updateThreats(dt){
       if(hull<=0){hull=0;crash('SHOT DOWN')}}
     if(gone){scene.remove(b);ebullets.splice(i,1)}}
   for(let i=missiles.length-1;i>=0;i--){const m=missiles[i],u=m.userData;u.t-=dt;
+    if(u.relock!=null&&(u.relock-=dt)<=0){u.relock=null;   // premature flare: does the seeker still see you (within 60 degrees of its path)?
+      const to=plane.position.clone().sub(m.position);
+      if(u.tgt&&u.tgt!==plane&&!dead&&u.fuel>0&&curAlt>=LOW_RADAR&&to.angleTo(u.v)<1.05){u.tgt=plane;u.minD=1e9;u.strain=0;msg('FLARES TOO EARLY: MISSILE RE-LOCKED');beep(1200,.3,.1)}}
     if(u.tgt&&u.tgt!==plane&&!flares.includes(u.tgt)){u.tgt=null;u.t=Math.min(u.t,1)}   // its flare burnt out
     if(u.tgt===plane&&!dead&&curAlt<LOW_RADAR){u.tgt=null;u.t=Math.min(u.t,2);msg('BELOW RADAR: MISSILE LOST LOCK')}
     u.fuel-=dt;let sp=u.v.length();
@@ -828,8 +834,8 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     huEl.style.width=hull+'%';hulEl.textContent='HULL '+Math.ceil(hull)+'%';
     // altitude meter (0-2000 ft) and low-altitude warning (20 or below)
     const ap=Math.max(0,Math.min(100,alt*FT/20));amp.style.bottom=aml.style.bottom=ap+'%';aml.textContent=(alt*FT|0)+' ft';   // meter: 0-2000 ft
-    const locked=missiles.some(o=>o.userData.tgt===plane);
-    const wtxt=alt<=20?'▲ PULL UP ▲':stalled?'STALL! NOSE DOWN TO RECOVER':locked?'MISSILE! TURN HARD OR PRESS E':mode&&hull<30?'HULL CRITICAL':spd>VNE?'OVERSPEED: EASE OFF':invT>3?'INVERTED: ENGINE STARVING':'';
+    const mD=missiles.reduce((m,o)=>o.userData.tgt===plane?Math.min(m,o.position.distanceTo(P)):m,1e9),locked=mD<1e9;   // nearest missile locked on you
+    const wtxt=alt<=20?'▲ PULL UP ▲':stalled?'STALL! NOSE DOWN TO RECOVER':locked?(mD>FLARE_EARLY?'MISSILE '+(mD/1000).toFixed(1)+' KM: FLARE UNDER '+FLARE_EARLY/1000+' KM':'MISSILE '+(mD/10|0)*10+' M: FLARES NOW'+(touchOn?'':' (E)')):mode&&hull<30?'HULL CRITICAL':spd>VNE?'OVERSPEED: EASE OFF':invT>3?'INVERTED: ENGINE STARVING':'';
     warnEl.textContent=wtxt;warnEl.style.display=wtxt?'block':'none';
     if(AC){const tt=AC.currentTime;   // engine pitch follows throttle + speed, wind rises with speed, beeps while warning
       eng.frequency.setTargetAtTime(craft.engHz+spool*starve*70+spd*.16,tt,.1);engG.gain.setTargetAtTime(.04+spool*starve*.06,tt,.1);gunG.gain.setTargetAtTime(firing&&craft.gunHz?.35:0,tt,.015);   // continuous gatling sound (A-10 only)
