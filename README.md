@@ -7,6 +7,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 
 - Three aircraft with real-world speed envelopes and guns: **A-10 Warthog**, **Spitfire Mk IX** and **Sopwith Camel**.
 - Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.
+- Clouds of three kinds, mixed across the sky: fair-weather cumulus, flat stratus sheets and towering cumulus. Fly into one and the view whites out.
 - Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel).
   A diamond marker shows where the next bomb will land. Normal / Hard re-arm each rack after 6 s; Expert reloads only at golden hoops.
 - Military targets with combo scoring: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
