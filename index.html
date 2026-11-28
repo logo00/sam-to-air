@@ -430,12 +430,12 @@ function reset(m){
   const x=plane.position.x,z=plane.position.z;
   let top=H(x,z);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)top=Math.max(top,H(x+i*200,z+j*200));   // clear any mountain nearby
   plane.position.set(x,Math.max(H(x,z)+300,top+150),z);updateTiles(x,z,true);plane.quaternion.identity();vel.set(0,0,-(craft.ufo?175:.7*VMAX_KT/KT));ufoLeft=UFO_TIME;thr=spool=.5;brkOn=brk=0;stalled=false;dead=0;invT=0;dp=dr=dy=0;plane.visible=true;
-  crashEl.style.display='none';boom=null;if(typeof setPause=='function')setPause(false);document.body.classList.remove('dying');
+  crashEl.style.display='none';boom=null;ufoLeaving=0;if(typeof setPause=='function')setPause(false);document.body.classList.remove('dying');
   if(touchOn)setTimeout(()=>document.getElementById('i').style.opacity=0,6000);   // touch: show the guide briefly when you start
   plane.updateMatrixWorld();cam.position.copy(plane.localToWorld(camT.copy(cur.cam)));cam.quaternion.copy(plane.quaternion)}
 // Sound: all synthesised with Web Audio (no files). Starts on the first key press, since
 // browsers only allow audio after the player interacts.
-let AC=null,master,NB,eng,engG,windG,rainG,laserG,beepG,gunG,gunOsc;
+let AC=null,master,NB,eng,engG,windG,rainG,laserG,ufoG,ufoA,ufoB,beepG,gunG,gunOsc;
 // iPad / iPhone: Safari only lets sound start from a tap that has ended (touchend / click, not touchstart), and it
 // treats web audio as "ambient", which the mute switch / silent mode silences. So: ask for the "playback" audio
 // session (Safari 16.4+), unlock with a silent sound on the first real tap, and resume whenever iOS has paused it
@@ -452,6 +452,11 @@ function initAudio(){
   const w=AC.createBufferSource();w.buffer=NB;w.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.6;
   windG=AC.createGain();windG.gain.value=0;w.connect(bp).connect(windG).connect(master);w.start();         // wind rush
   const rn=AC.createBufferSource();rn.buffer=NB;rn.loop=true;const rh=AC.createBiquadFilter();rh.type='highpass';rh.frequency.value=2200;
+  // UFO engine: two sine voices a fifth apart with a slow vibrato, through an echo, over the low engine hum
+  ufoG=AC.createGain();ufoG.gain.value=0;{const vib=AC.createOscillator(),vg=AC.createGain(),dl=AC.createDelay(1),fb=AC.createGain(),wet=AC.createGain();
+    ufoA=AC.createOscillator();ufoB=AC.createOscillator();ufoA.type='sine';ufoB.type='triangle';vib.frequency.value=5.5;vg.gain.value=14;vib.connect(vg);vg.connect(ufoA.frequency);vg.connect(ufoB.frequency);
+    const mixB=AC.createGain();mixB.gain.value=.35;ufoA.connect(ufoG);ufoB.connect(mixB).connect(ufoG);dl.delayTime.value=.32;fb.gain.value=.45;wet.gain.value=.5;
+    ufoG.connect(master);ufoG.connect(dl);dl.connect(fb).connect(dl);dl.connect(wet).connect(master);ufoA.start();ufoB.start();vib.start()}
   laserG=AC.createGain();laserG.gain.value=0;{const lo=AC.createOscillator(),lf=AC.createBiquadFilter(),lfo=AC.createOscillator(),lfg=AC.createGain();lo.type='sawtooth';lo.frequency.value=190;
     lf.type='bandpass';lf.frequency.value=900;lf.Q.value=3;lfo.frequency.value=13;lfg.gain.value=70;lfo.connect(lfg).connect(lo.frequency);lo.connect(lf).connect(laserG).connect(master);lo.start();lfo.start()}   // laser hum
   rainG=AC.createGain();rainG.gain.value=0;rn.connect(rh).connect(rainG).connect(master);rn.start(.37);   // rain hiss
@@ -616,15 +621,34 @@ const msGeo=new T.CylinderGeometry(.5,.5,5,8).rotateX(Math.PI/2),msMat=new T.Mes
   msTip=new T.ConeGeometry(.5,1.5,8).rotateX(Math.PI/2).translate(0,0,3.2),msTipMat=new T.MeshBasicMaterial({color:0x3366ff}),
   flGeo2=new T.SphereGeometry(1.3,8,6),flMat2=new T.MeshBasicMaterial({color:0xfff6c0});
 let dying=false,enemyBeepT=0;
-function crash(why){
-  dead=1;plane.visible=false;document.getElementById('cT').innerHTML=why+'<br><small>SCORE '+score+'</small>';
-  document.getElementById('i').style.opacity=0;
-  boom=explode(plane.position,30);mult=1;msg(why);
+// The UFO's exit: it shoots straight up for UFO_EXIT s trailing sparkles, then bursts into a cloud of bright coloured
+// sparkles with a rising "whoop" and a twinkly arpeggio. Only then does the view fade.
+const UFO_EXIT=.7,sparkles=[],spGeo=new T.OctahedronGeometry(1,0),SP_COLS=[0xff4dff,0xffe14d,0x4dd2ff,0x7dff6a,0xffffff,0xff8c1a].map(c=>new T.MeshBasicMaterial({color:c,transparent:true}));
+let ufoLeaving=0;
+function sparkle(pos,n,spd){for(let i=0;i<n;i++){const m=new T.Mesh(spGeo,SP_COLS[i%SP_COLS.length].clone());m.position.copy(pos);
+  const d=new V(Math.random()-.5,Math.random()-.3,Math.random()-.5).normalize().multiplyScalar(spd*(.3+Math.random()*.7));
+  m.scale.setScalar(.6+Math.random()*1.2);m.userData={v:d,t:1.2+Math.random()*.8,spin:(Math.random()-.5)*12};scene.add(m);sparkles.push(m)}}
+function updateSparkles(dt){
+  if(ufoLeaving>0){ufoLeaving-=dt;plane.position.y+=350*dt;plane.rotateY(15*dt);sparkle(plane.position,3,25);   // zoom up, spinning
+    if(ufoLeaving<=0){plane.visible=false;sparkle(plane.position,140,90)}}
+  for(let i=sparkles.length-1;i>=0;i--){const m=sparkles[i],u=m.userData;u.t-=dt;u.v.y-=4*dt;u.v.multiplyScalar(1-.8*dt);m.position.addScaledVector(u.v,dt);
+    m.rotation.x+=u.spin*dt;m.rotation.y+=u.spin*dt;m.material.opacity=Math.min(1,u.t)*(.6+.4*Math.random());   // twinkle
+    if(u.t<=0){scene.remove(m);m.material.dispose();sparkles.splice(i,1)}}}
+function ufoExitSound(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(2200,t+UFO_EXIT);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+UFO_EXIT+.1);
+  o.connect(g).connect(master);o.start(t);o.stop(t+UFO_EXIT+.15);   // whoop!
+  [1047,1319,1568,2093,2637,3136,4186].forEach((f,i)=>tone(f,.35,.1,'triangle',UFO_EXIT+i*.07));   // sparkly arpeggio
+  setTimeout(()=>noiseHit(1.2,.18,9000,4000,'highpass'),UFO_EXIT*1000)}   // shimmer
+function crash(why,ufoExit){
+  dead=1;document.getElementById('cT').innerHTML=why+'<br><small>SCORE '+score+'</small>';
+  document.getElementById('i').style.opacity=0;mult=1;msg(why);
+  if(ufoExit){ufoLeaving=UFO_EXIT;boom=plane;ufoExitSound()}else{plane.visible=false;boom=explode(plane.position,30)}
   // the view fades to dark greyscale over 1 s (keys wait), then the menu and the leaderboard appear
-  document.body.classList.add('dying');dying=true;const final=score;
+  // (after the UFO's sparkly exit, the fade waits until it has gone)
+  const wait=ufoExit?1100:0;setTimeout(()=>document.body.classList.add('dying'),wait);dying=true;const final=score;
   setTimeout(()=>{dying=false;if(!dead)return;crashEl.style.display='grid';
     const lg=document.getElementById('logo');lg.removeAttribute("hidden");lg.style.animation='none';lg.offsetWidth;lg.style.animation='';   // replay the pop-in
-    lbOpenBoard(final)},1000);   // the run is over: initials if it made the top 10, else just the board
+    lbOpenBoard(final)},1000+wait);   // the run is over: initials if it made the top 10, else just the board
   missiles.forEach(o=>{o.userData.tgt=null;o.userData.t=Math.min(o.userData.t,.6)});
 }
 function launch(site){
@@ -1214,7 +1238,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     const P=plane.position,alt=P.y-groundAt(P.x,P.z),tree=alt<20&&hitTree(P),bld=alt<40&&bldAt(P,4);
     if(alt<2||tree||bld)crash(bld?'HIT A BUILDING':tree?'HIT A TREE':'CRASHED');
     curAlt=alt;
-    if(craft.ufo&&(ufoLeft-=dt)<=0){ufoLeft=0;crash('TIME UP: THE UFO WENT HOME')}
+    if(craft.ufo&&(ufoLeft-=dt)<=0){ufoLeft=0;crash('TIME UP: THE UFO WENT HOME',true)}
     // Gatling gun: hold Q, 30 rounds/s. Heat builds while firing (about 3.5s from cold to overheated);
     // when it overheats the gun locks until it cools to 35%.
     const firing=!!(k.q||k.tFire)&&!overheat&&ammo.some((a,i)=>i<craft.guns.length&&a>0);
@@ -1240,7 +1264,9 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     const wtxt=alt<=20?'▲ PULL UP ▲':stalled?'STALL! NOSE DOWN TO RECOVER':mLocked?(mD>FLARE_EARLY?'MISSILE '+(mD/1000).toFixed(1)+' KM: FLARE UNDER '+FLARE_EARLY/1000+' KM':'MISSILE '+(mD/10|0)*10+' M: FLARES NOW'+(touchOn?'':' (E)')):eTxt?eTxt:usesFuel()&&fuel<=0?'OUT OF FUEL: GLIDE TO A HOOP':usesFuel()&&fuel<.2?'LOW FUEL: FLY THROUGH A GOLDEN HOOP':mode&&hull<30?'HULL CRITICAL':spd>VNE?'OVERSPEED: EASE OFF':invT>3?'INVERTED: ENGINE STARVING':craft.ufo&&ufoLeft<10?'UFO LEAVING IN '+Math.ceil(ufoLeft):'';
     warnEl.textContent=wtxt;warnEl.style.display=wtxt?'block':'none';
     if(AC){const tt=AC.currentTime;   // engine pitch follows throttle + speed, wind rises with speed, beeps while warning
-      eng.frequency.setTargetAtTime(craft.engHz+spool*starve*70+spd*.16,tt,.1);engG.gain.setTargetAtTime(.04+spool*starve*.06,tt,.1);gunG.gain.setTargetAtTime(firing&&craft.gunHz?.35:0,tt,.015);   // continuous gatling sound (A-10 only)
+      eng.frequency.setTargetAtTime(craft.engHz+spool*starve*70+spd*.16,tt,.1);engG.gain.setTargetAtTime(craft.ufo?.02:.04+spool*starve*.06,tt,.1);
+      ufoG.gain.setTargetAtTime(craft.ufo?.05+spool*.04:0,tt,.2);if(craft.ufo){const f0=200+spool*260+Math.min(spd,700)*.35;ufoA.frequency.setTargetAtTime(f0,tt,.25);ufoB.frequency.setTargetAtTime(f0*1.503,tt,.25)}   // UFO: spacey warble
+      gunG.gain.setTargetAtTime(firing&&craft.gunHz?.35:0,tt,.015);   // continuous gatling sound (A-10 only)
       windG.gain.setTargetAtTime(Math.min(.3,spd*spd/120000),tt,.2);if(wtxt)beep(880,.15,.06)}
     // HUD: line 1 = flying, line 2 = status (only what applies right now)
     const st=[brk>.5&&'SPEED BRAKES',spd>VNE&&'OVERSPEED',stalled&&'STALL',invT>3&&'ENGINE STARVING',
@@ -1265,8 +1291,8 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     bmEl.style.display=bs&&bs.z<1&&Math.abs(bs.x)<1&&Math.abs(bs.y)<1?'block':'none';
     if(bs){bmEl.style.left=(bs.x+1)/2*innerWidth+'px';bmEl.style.top=(1-bs.y)/2*innerHeight+'px';
       bmEl.classList.toggle('lock',targets.some(t=>Math.hypot(t.position.x-bi.p.x,t.position.z-bi.p.z)<bi.R+t.userData.rad))}
-  }else{retEl.style.display=warnEl.style.display=bmEl.style.display='none';cfo=0;cfEl.style.opacity=0;if(AC){const tt=AC.currentTime;engG.gain.setTargetAtTime(0,tt,.1);gunG.gain.setTargetAtTime(0,tt,.02);windG.gain.setTargetAtTime(0,tt,.3);beepG.gain.setTargetAtTime(0,tt,.01)}if(boom)cam.lookAt(boom.position)}
-  updateBullets(dt);updateBombs(dt);updateLaser(dt,!dead&&!!craft.laser&&!!(k.q||k.tFire)&&!overheat);
+  }else{retEl.style.display=warnEl.style.display=bmEl.style.display='none';cfo=0;cfEl.style.opacity=0;if(AC){const tt=AC.currentTime;engG.gain.setTargetAtTime(0,tt,.1);ufoG.gain.setTargetAtTime(0,tt,.3);gunG.gain.setTargetAtTime(0,tt,.02);windG.gain.setTargetAtTime(0,tt,.3);beepG.gain.setTargetAtTime(0,tt,.01)}if(boom)cam.lookAt(boom.position)}
+  updateBullets(dt);updateBombs(dt);updateSparkles(dt);updateLaser(dt,!dead&&!!craft.laser&&!!(k.q||k.tFire)&&!overheat);
   if(cur.ring)cur.ring.rotation.y+=(1+spool*4)*dt;   // UFO light ring
 updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
   for(let i=fx.length-1;i>=0;i--){const b=fx[i];b.scale.addScalar(b.userData.s*dt);b.material.opacity-=.6*dt;
