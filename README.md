@@ -6,7 +6,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 ## What's in it
 
 - Four aircraft with real-world speed envelopes and guns: **A-10 Warthog**, **Spitfire Mk IX**, **Sopwith Camel** and **F-22 Raptor** (supersonic, 9 g, stealthy: SAMs launch at shorter range).
-- A special **UFO**: anti-gravity (never stalls), the throttle sets its speed from 10 kt to Mach 2, armed only with a laser beam, and it can only fly for 1 minute per run before it goes home and the run ends.
+- A special **UFO**: anti-gravity (never stalls), the throttle sets its speed from 10 kt to Mach 2, armed only with a laser beam, and it can only fly for 1 minute per run before it goes home and the run ends. UFO runs don't go on the leaderboard.
 - Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.
 - Clouds of three kinds, mixed across the sky: fair-weather cumulus, flat stratus sheets and towering cumulus. Fly into one and the view whites out.
 - Rain squalls under most towering cumulus: fly into one for rain, poor visibility and turbulence.
@@ -21,7 +21,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Three difficulties:
   - **Fun mode:** nothing shoots back.
   - **Hard:** SAM sites, AA guns, hull damage and flares.
-  - **Expert:** Hard plus real ammunition loads, which trickle back while you aren't firing and refill at golden hoops, and only 6 flares (one back every 30 s).
+  - **Expert:** Hard plus real ammunition loads, which trickle back while you aren't firing and refill at golden hoops, and only 6 flares (one back every 30 s). You also need fuel: a full tank lasts about 3 minutes at full throttle (longer at lower power); golden hoops refill it, and with an empty tank the engine dies.
 - Keyboard controls on desktop and twin thumb-pad touch controls on phones and tablets.
 - An optional red-green colour-blind palette ("Colours for Sam").
 
