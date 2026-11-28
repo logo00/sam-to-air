@@ -17,7 +17,7 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.modul
 const V=T.Vector3,UP=new V(0,1,0),SUN=new V(.5,.4,-.6).normalize();
 const scene=new T.Scene();scene.fog=new T.Fog(0xd9e3ed,600,3000);
 const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,1,6000);
-const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
+const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.prepend(r.domElement);   // first in the page, so the HUD and menus always draw over it (even with the death fade's filter on)
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
 onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)};
 const dl=new T.DirectionalLight(0xfff2dd,1.4);dl.position.copy(SUN);
