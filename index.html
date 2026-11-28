@@ -1216,10 +1216,9 @@ function updateLaser(dt,on){
 // website never shows ads. After a run ends you may watch a rewarded ad to carry on (once per run: back in the air
 // with your score and rank; the UFO gets 30 more seconds); and after every ADS_EVERY finished runs, a full-screen ad
 // plays when you close the leaderboard. Never during flight. Apple's tracking prompt is asked once; if it's declined
-// (or not answered) ads are non-personalised. AD_IDS are the game's own AdMob units (the rewarded one is still Google's public
-// TEST unit until it's created). While AD_TESTING is true the plugin shows test ads whatever the IDs; set it false for the
+// (or not answered) ads are non-personalised. AD_IDS are the game's own AdMob units. While AD_TESTING is true the plugin shows test ads whatever the IDs; set it false for the
 // App Store build (see APPSTORE.md). Never tap real ads on your own device: AdMob can suspend the account for it.
-const AD_TESTING=true,AD_IDS={rewarded:'ca-app-pub-3940256099942544/1712485313',interstitial:'ca-app-pub-6175761832761721/6267786520'},ADS_EVERY=3;
+const AD_TESTING=true,AD_IDS={rewarded:'ca-app-pub-6175761832761721/7738836206',interstitial:'ca-app-pub-6175761832761721/6267786520'},ADS_EVERY=3;
 const AdMob=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()?window.Capacitor.Plugins.AdMob:null;
 let adsReady=false,adNpa=true,rewardReady=false,interReady=false,runsSinceAd=0,runContinued=false;
 async function adsInit(){if(!AdMob)return;
