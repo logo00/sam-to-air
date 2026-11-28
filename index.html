@@ -1265,7 +1265,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     warnEl.textContent=wtxt;warnEl.style.display=wtxt?'block':'none';
     if(AC){const tt=AC.currentTime;   // engine pitch follows throttle + speed, wind rises with speed, beeps while warning
       eng.frequency.setTargetAtTime(craft.engHz+spool*starve*70+spd*.16,tt,.1);engG.gain.setTargetAtTime(craft.ufo?.02:.04+spool*starve*.06,tt,.1);
-      ufoG.gain.setTargetAtTime(craft.ufo?.05+spool*.04:0,tt,.2);if(craft.ufo){const f0=200+spool*260+Math.min(spd,700)*.35;ufoA.frequency.setTargetAtTime(f0,tt,.25);ufoB.frequency.setTargetAtTime(f0*1.503,tt,.25)}   // UFO: spacey warble
+      ufoG.gain.setTargetAtTime(craft.ufo?.07+spool*.05:0,tt,.2);if(craft.ufo){const f0=200+spool*260+Math.min(spd,700)*.35;ufoA.frequency.setTargetAtTime(f0,tt,.25);ufoB.frequency.setTargetAtTime(f0*1.503,tt,.25)}   // UFO: spacey warble
       gunG.gain.setTargetAtTime(firing&&craft.gunHz?.35:0,tt,.015);   // continuous gatling sound (A-10 only)
       windG.gain.setTargetAtTime(Math.min(.3,spd*spd/120000),tt,.2);if(wtxt)beep(880,.15,.06)}
     // HUD: line 1 = flying, line 2 = status (only what applies right now)
