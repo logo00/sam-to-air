@@ -1211,13 +1211,14 @@ async function mpConnect(name){
   MP.ch=ch;await ch.track({n:lastIni,t:MP.joinT});await new Promise(r=>setTimeout(r,1200));   // give presence a moment to list everyone
   const st=ch.presenceState(),order=Object.entries(st).map(([k,v])=>({k,t:(v[0]&&v[0].t)||0})).sort((a,b)=>a.t-b.t||(a.k<b.k?-1:1));
   return order.findIndex(o=>o.k===MP.id)<MP_MAX}   // true if we're within the first MP_MAX to join
-async function mpGoOnline(){mpLeave();MP.joinT=Date.now();MP.status='FINDING A SERVER...';updateMpUi();
-  try{for(let n=1;n<=25;n++){if(await mpConnect('sta-public-'+n)){MP.room=n;MP.on=true;MP.status='';deadSites.clear();rebuildSites();updateMpUi();return}
+async function mpGoOnline(){mpLeave();const gen=MP.gen;MP.busy=true;MP.joinT=Date.now();MP.status='FINDING A SERVER...';updateMpUi();
+  try{for(let n=1;n<=25;n++){const ok=await mpConnect('sta-public-'+n);if(gen!==MP.gen){if(MP.ch)MP.client.removeChannel(MP.ch);MP.ch=null;return}   // switched to single while connecting
+      if(ok){MP.busy=false;MP.room=n;MP.on=true;MP.status='';deadSites.clear();rebuildSites();updateMpUi();return}
       MP.client.removeChannel(MP.ch);MP.ch=null;MP.status='SERVER '+n+' IS FULL, TRYING '+(n+1)+'...';updateMpUi()}
     MP.status='ALL SERVERS ARE FULL, TRY LATER'}
-  catch(e){MP.status='COULD NOT CONNECT (CHECK THE INTERNET)';if(MP.client&&MP.ch)MP.client.removeChannel(MP.ch);MP.ch=null}
-  updateMpUi()}
-function mpLeave(){if(MP.ch&&MP.client)MP.client.removeChannel(MP.ch);MP.ch=null;MP.room=null;MP.on=false;MP.count=0;MP.status='';for(const id of [...MP.peers.keys()])mpDrop(id);updateMpUi()}
+  catch(e){if(gen!==MP.gen)return;MP.status='COULD NOT CONNECT (CHECK THE INTERNET): PLAYING SINGLE';if(MP.client&&MP.ch)MP.client.removeChannel(MP.ch);MP.ch=null}
+  MP.busy=false;updateMpUi()}
+function mpLeave(){MP.gen=(MP.gen||0)+1;MP.busy=false;if(MP.ch&&MP.client)MP.client.removeChannel(MP.ch);MP.ch=null;MP.room=null;MP.on=false;MP.count=0;MP.status='';for(const id of [...MP.peers.keys()])mpDrop(id);updateMpUi()}
 function mpSend(ev,p){if(MP.ch)MP.ch.send({type:'broadcast',event:ev,payload:p}).catch(()=>{})}
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000;
 function mpTick(dt){if(!MP.ch)return;MP.sendT-=dt;if(MP.sendT>0)return;MP.sendT=dead?1:1/MP_HZ;   // 8 updates a second while flying, 1 a second on the menu
@@ -1257,9 +1258,9 @@ function drawMpMarks(){let n=0;
   for(;n<mpMarks.length;n++)mpMarks[n].style.display='none'}
 // Menu: Single / Multiplayer buttons, the room line, and the room screen (enter or create a code).
 function updateMpUi(){const s=document.getElementById('mpSt'),bM=document.getElementById('oMP');if(!s)return;
-  bM.setAttribute('aria-pressed',MP.on);bM.innerHTML='<b>C</b>  '+(MP.on?'Players: online co-op ('+MP.count+')':'Players: single');
+  bM.setAttribute('aria-pressed',MP.on);bM.innerHTML='<b>C</b>  '+(MP.on?'Players: online co-op ('+MP.count+')':MP.busy?'Players: connecting...':'Players: single');
   s.textContent=MP.status||(MP.on?`ONLINE CO-OP  ·  SERVER ${MP.room}  ·  ${MP.count}/${MP_MAX} PLAYERS  ·  PICK A DIFFICULTY TO FLY TOGETHER`:'');s.hidden=!s.textContent}
-function toggleOnline(){if(MP.on||MP.ch)mpLeave();else mpGoOnline()}   // the Players button / C key
+function toggleOnline(){const off=MP.on||MP.busy;if(off)mpLeave();else mpGoOnline();try{localStorage.setItem('samToAirCoop',off?'0':'1')}catch(e){}}   // the Players button / C key (remembered)
 // ---- Leaderboard: the top 10 runs, with 3-letter initials. A run ends when you crash; the board pops up, and if the
 // score makes the top 10 you first enter initials (type letters, or tap the arrows). L on the menu shows it any time.
 // Shared board: when SB_URL / SB_KEY are set, scores go to a Supabase table "scores" (n, s, c, m, d) that everyone
@@ -1409,6 +1410,7 @@ function setPause(on){if(on&&dead)on=false;if(on===paused)return;paused=on;pause
 pauseEl.addEventListener('pointerdown',e=>{e.preventDefault();setPause(false)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
 reset(0);dead=1;crashEl.style.display='grid';   // start on the difficulty screen
+let coopPref=null;try{coopPref=localStorage.getItem('samToAirCoop')}catch(e){}if(coopPref!=='0')mpGoOnline();   // online co-op is the default, unless you picked single
 document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getElementById('bH').onclick=()=>{initAudio();reset(1)};document.getElementById('bX').onclick=()=>{initAudio();reset(2)};
 
 (function loop(t){
