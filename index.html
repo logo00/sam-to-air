@@ -805,8 +805,8 @@ function updateThreats(dt){
     u.v.y-=G*.4*dt;u.v.multiplyScalar(1-.5*dt);fl.position.addScaledVector(u.v,dt);fl.scale.setScalar(.8+Math.random()*.7);
     if(u.t<0){scene.remove(fl);flares.splice(i,1)}}
 }
-// Run rank: a milestone, not a multiplier. Only kills earn rank points (10 each; nothing for just staying alive), and
-// every RANK_STEP points you go up a rank, which pays a one-off rank bonus that grows each time (250 x rank) and brings
+// Run rank: a milestone, not a multiplier. Kills earn rank points (10 each), and in Hard and Expert so does staying alive
+// (1 per second; not in Fun mode, where nothing shoots back). Every RANK_STEP points you go up a rank, which pays a one-off rank bonus that grows each time (250 x rank) and brings
 // more enemy fighters. All score multipliers are temporary (see below).
 const RANK_STEP=60;let rankPts=0,rank=1;
 function rankUp(p){rankPts+=p;while(rankPts>=RANK_STEP){rankPts-=RANK_STEP;rank++;const b=250*rank;score+=b;
@@ -1543,6 +1543,7 @@ updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
   updateThreats(dt);spawnAir();updateAir(dt);drawAirBrackets();
   if(!dead)gameMs+=dt*1000;if(gameMs-lastKill>COMBO)mult=1;for(let i=bonuses.length-1;i>=0;i--)if(bonuses[i].until<=gameMs)bonuses.splice(i,1);   // spree and bonuses run out
   const cl=Math.max(0,1-(gameMs-lastKill)/COMBO),bs=bonusSum(),tm=mult*(1+bs);
+  if(!dead&&mode)rankUp(dt);   // Hard and Expert: one rank point per second you stay alive (none in Fun mode)
   const rp=Math.floor(rankPts/RANK_STEP*5);   // rank progress as 5 dots; BEST only on the menu, to keep the panel to 3 lines
   scoreEl.textContent=`SCORE ${score}${MP.on?'  TEAM '+mpTeam():''}\nRANK ${rank} ${'●'.repeat(rp)}${'○'.repeat(5-rp)}\n${dead?'BEST '+Math.max(best,score):tm>1?'x'+(+tm.toFixed(1))+(mult>1?' '+'█'.repeat(Math.ceil(cl*8)):'')+(bs?' +'+(+bs.toFixed(1))+' BONUS':''):''}`;   // current kill multiplier (before rank), spree timer, active bonuses
   msgT-=dt;msgEl.style.opacity=Math.max(0,Math.min(1,msgT));
