@@ -9,7 +9,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.
 - Era-appropriate bombs: six Mk 82 500 lb bombs (A-10), two 250 lb + one 500 lb (Spitfire Mk IX), four 20 lb Cooper bombs (Camel).
   A diamond marker shows where the next bomb will land. Normal / Hard re-arm each rack after 6 s; Expert reloads only at golden hoops.
-- Ground targets with combo scoring, plus golden repair hoops.
+- Military targets with combo scoring: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites only shoot back in Hard / Expert). Plus golden repair hoops.
 - A top-10 leaderboard with 3-letter initials (stored on this device). A run ends when you crash.
 - Three difficulties:
   - **Normal**
