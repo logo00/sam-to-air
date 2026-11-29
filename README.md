@@ -6,7 +6,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 ## What's in it
 
 - Ten aircraft, newest to oldest on the menu (keys 1-9, or ← → to cycle): **F-22 Raptor**, **F-117 Nighthawk** (stealth: no gun or missiles, two 2,000 lb guided bombs inside, SAMs launch at very short range), **F/A-18 Hornet**, **A-10 Warthog**, **SR-71 Blackbird**, **MiG-21 Fishbed**, **F-82 Twin Mustang** (two bodies, two props, six .50s), **Spitfire Mk IX**, **Sopwith Camel** and the **Wright Flyer**, with real-world speed envelopes.
-- The **SR-71 Blackbird** is unarmed, as in real life (a spy plane): Mach 3 but slow to turn. Its fire button takes reconnaissance photos: every enemy site or vehicle in shot within 5 km, with no hill or cloud in the way, scores 60% of its points (spree and bonuses count), and its marker goes out. Nothing is destroyed.
+- The **SR-71 Blackbird** is unarmed, as in real life (a spy plane): Mach 3 but slow to turn. Its fire button takes reconnaissance photos: one every 3 s, recording the 2 nearest enemy sites, vehicles or ships near the middle of the screen within 3 km, with no hill or cloud in the way. Each scores a flat 30% of its points (no sprees or bonuses), and its marker goes out. Nothing is destroyed.
 - The **1903 Wright Flyer**: about 30 kt flat out, with a prone pilot armed with a Colt .45 revolver: one shot per press, 6 rounds, then a reload.
 - (Off the menu for now) A special **UFO**: anti-gravity (never stalls), the throttle sets its speed from 10 kt to Mach 2, armed only with a laser beam, and it can only fly for 1 minute per run before it goes home and the run ends.
 - Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.

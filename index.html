@@ -1284,17 +1284,18 @@ function updateBonusFeed(){const live=new Set();
     if(mult>1){live.add('spree');bfSet(bfItem('spree','bf-spree'),'SPREE','x'+mult,1-(gameMs-lastKill)/COMBO)}}
   for(const k of [...bfMap.keys()])if(!live.has(k))bfDrop(k);
   const base=matchMedia('(max-height:520px)').matches?52:70,h=bfMap.size?bfEl.offsetTop+bfEl.offsetHeight+10:0;msgEl.style.top=Math.max(base,h)+'px'}   // keep messages clear of the stack
-// SR-71 reconnaissance camera (fire button): a photo every 1.2 s. Every enemy site or vehicle on screen within 5 km, in
-// plain view (no hill or cloud in the way) and not yet photographed, is recorded: 60% of its points, spree and the
-// upside-down / low-pass bonuses count, and its marker goes out. Nothing is destroyed.
+// SR-71 reconnaissance camera (fire button): a photo every 3 s. The 2 nearest enemy sites, vehicles or ships near the
+// middle of the screen within 3 km, in plain view (no hill or cloud in the way) and not yet photographed, are recorded:
+// a flat 30% of their points (no sprees or bonuses), and their markers go out. Nothing is destroyed.
 let photoCd=0;const flashEl=document.getElementById('flash');
-function takePhoto(){if(dead||photoCd>0)return;photoCd=1.2;
+function takePhoto(){if(dead||photoCd>0)return;photoCd=3;
   flashEl.style.transition='none';flashEl.style.opacity=.55;requestAnimationFrame(()=>{flashEl.style.transition='opacity .5s';flashEl.style.opacity=0});
   noiseHit(.05,.35,4000,2500,'highpass');tone(1900,.03,.08,'square',.06);noiseHit(.04,.25,3000,1800,'highpass');   // shutter click-clack
   const P=plane.position,got=[];
-  for(const tg of targets){if(tg.userData.photo||!tg.userData.ty.pts)continue;const ap=aimPoint(tg);if(ap.distanceTo(P)>5000)continue;
-    const sp=ap.clone().project(cam);if(sp.z>1||Math.abs(sp.x)>.95||Math.abs(sp.y)>.95)continue;
+  for(const tg of targets){if(tg.userData.photo||!tg.userData.ty.pts||tg.userData.air)continue;const ap=aimPoint(tg);if(ap.distanceTo(P)>3000)continue;   // ground and sea targets within 3 km
+    const sp=ap.clone().project(cam);if(sp.z>1||Math.abs(sp.x)>.8||Math.abs(sp.y)>.8)continue;
     if(lineOfSight(ap,P)&&irClear(P,ap,99999))got.push(tg)}
+  got.sort((a,b)=>a.position.distanceTo(P)-b.position.distanceTo(P));got.length=Math.min(got.length,2);   // at most the 2 nearest per photo
   if(got.length)kill(got,got[0].position,'photo');else msg('PHOTO: NOTHING NEW IN SHOT')}
 function kill(hits,pos,src){const lines=[];let gain=0;
   const civ=src==='photo'?[]:hits.filter(tg=>tg.userData.ty.civ);hits=hits.filter(tg=>!tg.userData.ty.civ);
@@ -1302,8 +1303,9 @@ function kill(hits,pos,src){const lines=[];let gain=0;
     if(tg.userData.ship){explode(tg.position.clone().setY(8),tg.userData.ty.len*.5);tg.userData.sinking=0;targets.splice(targets.indexOf(tg),1);return}   // ships sink
     if(tg.userData.car){explode(tg.position.clone().setY(tg.position.y+2),16);wreck(tg);return}if(tg.userData.veh){explode(tg.position.clone().setY(tg.position.y+3),30);wreck(tg);return}explode(tg.position.clone().setY(tg.position.y+10),60);wreck(tg);
     if(tg.userData.site){deadSites.add(tg.userData.site);mpSend('kill',{s:tg.userData.site,n:lastIni})}};   // co-op: it goes for everyone
-  const pts=tg=>Math.round(tg.userData.ty.pts*(tg.userData.raid?3:1)*(src==='photo'?.6:1));   // raiders count triple; a photo is worth 60%
-  if(src==='missile'){for(const tg of hits){gain+=pts(tg);lines.push(`+${pts(tg)}  ${tg.userData.raid?'RAIDER x3, ':''}MISSILE: NO BONUSES`);sndScore(1);destroy(tg)}}
+  const pts=tg=>Math.round(tg.userData.ty.pts*(tg.userData.raid?3:1)*(src==='photo'?.3:1));   // raiders count triple; a photo is worth 30%
+  if(src==='photo'){for(const tg of hits){gain+=pts(tg);lines.push(`+${pts(tg)}  PHOTO: ${tg.userData.ty.name} (NO BONUSES)`);sndScore(1);destroy(tg)}}   // recon pays flat: no sprees or bonuses
+  else if(src==='missile'){for(const tg of hits){gain+=pts(tg);lines.push(`+${pts(tg)}  ${tg.userData.raid?'RAIDER x3, ':''}MISSILE: NO BONUSES`);sndScore(1);destroy(tg)}}
   else{const d=plane.position.distanceTo(pos),upY=new V(0,1,0).applyQuaternion(plane.quaternion).y;
     if(src!=='photo'){if(d>1500)addBonus('SNIPER SHOT',1,15);else if(d>800)addBonus('LONG SHOT',.5,15)}   // (a spy camera always works from afar)
     if(!dead&&upY<-.3)addBonus('UPSIDE DOWN',1,15);
@@ -2081,7 +2083,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     else cur.spin.rotation.z+=(12+spool*starve*60)*dt;
     if(cur.spins)cur.spins.forEach((p,i)=>p.rotation.z+=(i?-1:1)*(8+spool*starve*40)*dt);   // Wright Flyer: two props, opposite ways
     if(cur.ab)for(const a of cur.ab){a.visible=spool>.85;a.scale.set(1,1,.6+(spool-.85)*6+Math.random()*.15)}   // afterburner                                                      // propeller
-    if(craft.camera){const r=Math.max(0,Math.min(1,1-photoCd/1.2));hfEl.style.width=r*100+'%';hfEl.className=r<1?'hot':'';hlEl.textContent=r<1?'CAMERA: WINDING ON':'CAMERA READY'}
+    if(craft.camera){const r=Math.max(0,Math.min(1,1-photoCd/3));hfEl.style.width=r*100+'%';hfEl.className=r<1?'hot':'';hlEl.textContent=r<1?'CAMERA: WINDING ON':'CAMERA READY'}
     else if(!craft.guns.length&&!craft.laser){hfEl.style.width='0';hlEl.textContent='NO GUN'}
     else if(craft.semi){hfEl.style.width=(semiReload>0?(1-semiReload/craft.semi.reload):cylLeft/craft.semi.cyl)*100+'%';hfEl.className=semiReload>0?'hot':'';hlEl.textContent=semiReload>0?'RELOADING':'COLT .45  '+'●'.repeat(cylLeft)+'○'.repeat(craft.semi.cyl-cylLeft)}else{
     hfEl.style.width=heat*100+'%';hfEl.className=overheat?'over':heat>.7?'hot':'';hlEl.textContent=overheat?(craft.jam?'JAMMED: CLEARING':'OVERHEATED: COOLING'):craft.laser?'LASER HEAT':'GUN HEAT';}
