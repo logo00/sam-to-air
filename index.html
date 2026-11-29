@@ -1732,6 +1732,7 @@ async function mpConnect(name){
   const ch=MP.client.channel(name,{config:{broadcast:{self:false},presence:{key:MP.id}}});
   ch.on('broadcast',{event:'st'},({payload})=>mpState(payload))
     .on('broadcast',{event:'kill'},({payload})=>mpKill(payload.s,peerIni(String(payload.n||'')),false))
+    .on('broadcast',{event:'dmg'},({payload})=>mpDmg(payload))
     .on('broadcast',{event:'crash'},({payload})=>mpCrash(payload))
     .on('broadcast',{event:'dead'},({payload})=>(payload.list||[]).forEach(s=>mpKill(s,null,true)))
     .on('presence',{event:'join'},({key})=>{if(key!==MP.id&&deadSites.size)mpSend('dead',{list:[...deadSites]})})   // tell newcomers what's already destroyed
@@ -1751,12 +1752,20 @@ async function mpGoOnline(){mpLeave();const gen=MP.gen;MP.busy=true;MP.joinT=Dat
 function mpLeave(){MP.gen=(MP.gen||0)+1;MP.busy=false;if(MP.ch&&MP.client)MP.client.removeChannel(MP.ch);MP.ch=null;MP.room=null;MP.on=false;MP.count=0;MP.status='';for(const id of [...MP.peers.keys()])mpDrop(id);updateMpUi()}
 function mpSend(ev,p){if(MP.ch)MP.ch.send({type:'broadcast',event:ev,payload:p}).catch(()=>{})}
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000;
-function mpTick(dt){if(!MP.ch)return;MP.sendT-=dt;if(MP.sendT>0)return;MP.sendT=dead?1:1/MP_HZ;   // 8 updates a second while flying, 1 a second on the menu
-  const P=plane.position,Q=plane.quaternion;mpSend('st',{f:MP.id,n:lastIni,c:craftId,p:[r1(P.x),r1(P.y),r1(P.z)],q:[r3(Q.x),r3(Q.y),r3(Q.z),r3(Q.w)],v:[r1(vel.x),r1(vel.y),r1(vel.z)],d:dead?1:0,s:score})}
+function mpTick(dt){if(!MP.ch)return;MP.sendT-=dt;if(MP.sendT>0)return;MP.sendT=dead||paused?1:1/MP_HZ;   // 8 updates a second while flying, 1 a second on the menu or paused
+  const P=plane.position,Q=plane.quaternion;mpSend('st',{f:MP.id,n:lastIni,c:craftId,p:[r1(P.x),r1(P.y),r1(P.z)],q:[r3(Q.x),r3(Q.y),r3(Q.z),r3(Q.w)],v:[r1(vel.x),r1(vel.y),r1(vel.z)],d:dead?1:0,z:paused?1:0,s:score});mpSendDmg()}
+// Co-op damage: twice a second, any fixed site whose damage changed is sent as [site id, health left 0-1]; the others
+// take the lower of theirs and ours, so a site you've hit smokes for everyone (the smoke comes from its health).
+let mpDmgT=0;
+function mpSendDmg(){const now=performance.now();if(now<mpDmgT)return;mpDmgT=now+500;const l=[];
+  for(const t of targets){const u=t.userData;if(!u.site||!u.ty.hp||u.hp>=u.ty.hp||u.hp===u.sentHp)continue;u.sentHp=u.hp;l.push([u.site,Math.round(u.hp/u.ty.hp*100)/100])}
+  if(l.length)mpSend('dmg',{l:l.slice(0,40)})}
+function mpDmg(p){if(!p||!Array.isArray(p.l))return;for(const e of p.l.slice(0,40)){if(!Array.isArray(e))continue;const f=+e[1];if(!(f>=0&&f<1))continue;
+  const t=targets.find(t=>t.userData.site===e[0]);if(!t)continue;const u=t.userData,h=Math.max(.01,f)*u.ty.hp;if(h<u.hp){u.hp=h;u.sentHp=h}}}   // (never kills: kills come separately)
 function mpState(p){if(!p||p.f===MP.id||!CRAFT[p.c])return;let pe=MP.peers.get(p.f);
   if(!pe){pe={c:null,g:null,parts:null};MP.peers.set(p.f,pe)}
   if(pe.c!==p.c){if(pe.g)scene.remove(pe.g);const b=CRAFT[p.c].build(),g=new T.Group();g.add(b.g);b.g.traverse(o=>o.castShadow=true);scene.add(g);pe.g=g;pe.parts=b;pe.c=p.c;pe.fresh=true}
-  pe.tp=new V(...p.p);pe.tq=new T.Quaternion(...p.q);pe.tv=new V(...p.v);pe.t=performance.now();pe.dead=!!p.d;pe.n=showIni(p.n||'???');pe.s=+p.s||0}
+  pe.tp=new V(...p.p);pe.tq=new T.Quaternion(...p.q);pe.tv=new V(...p.v);pe.t=performance.now();pe.dead=!!p.d;pe.z=!!p.z;pe.n=showIni(p.n||'???');pe.s=+p.s||0}
 const peerIni=n=>/^[A-Z]{3}$/.test(n)?showIni(n):'A PLAYER';   // (only ever show 3 capital letters from another player)
 function mpCrash(p){if(dead||!p)return;const w=CRASH_WHY[p.r|0]||CRASH_WHY[CRASH_WHY.length-1];msg(peerIni(String(p.n))+' '+w[1]);tone(330,.15,.08,'triangle');tone(220,.25,.08,'triangle',.15)}
 function mpDrop(id){const pe=MP.peers.get(id);if(pe&&pe.g)scene.remove(pe.g);MP.peers.delete(id)}
@@ -1765,10 +1774,10 @@ function mpKill(siteId,who,quiet){deadSites.add(siteId);const tg=targets.find(t=
   if(quiet){removeTarget(tg);targets.splice(targets.indexOf(tg),1)}else wreck(tg)}
 function mpUpdate(dt){const now=performance.now();if(mpGrace>0)mpGrace-=dt;
   for(const [id,pe] of MP.peers){if(now-pe.t>6000){mpDrop(id);continue}if(!pe.g)continue;
-    const age=Math.min(1,(now-pe.t)/1000),target=pe.tp.clone().addScaledVector(pe.tv,age);   // predict where it is now from its velocity
+    const age=Math.min(1,(now-pe.t)/1000),target=pe.z?pe.tp.clone():pe.tp.clone().addScaledVector(pe.tv,age);   // predict where it is now from its velocity (a paused player holds still)
     if(pe.fresh||pe.g.position.distanceTo(target)>300){pe.g.position.copy(target);pe.g.quaternion.copy(pe.tq);pe.fresh=false}
     else{pe.g.position.lerp(target,1-Math.exp(-8*dt));pe.g.quaternion.slerp(pe.tq,1-Math.exp(-8*dt))}
-    pe.g.visible=!pe.dead;if(!dead&&mpGrace<=0&&!pe.dead&&pe.g.position.distanceTo(plane.position)<MP_HIT)crash('MID-AIR COLLISION WITH '+pe.n);const b=pe.parts;if(b.spin&&!b.spinGun)b.spin.rotation.z+=40*dt;if(b.spins)b.spins.forEach((s_,i)=>s_.rotation.z+=(i?-1:1)*30*dt);if(b.ring)b.ring.rotation.y+=3*dt}
+    pe.g.visible=!pe.dead;if(!dead&&!paused&&mpGrace<=0&&!pe.dead&&!pe.z&&pe.g.position.distanceTo(plane.position)<MP_HIT)crash('MID-AIR COLLISION WITH '+pe.n);const b=pe.parts;if(b.spin&&!b.spinGun)b.spin.rotation.z+=40*dt;if(b.spins)b.spins.forEach((s_,i)=>s_.rotation.z+=(i?-1:1)*30*dt);if(b.ring)b.ring.rotation.y+=3*dt}
   drawMpMarks()}
 // Where to take off: just in front of and below a living teammate (150 m ahead, 40 m down, same heading: well clear of the 12 m collision range), so they see you
 // appear in front of them; null if nobody is flying. Collisions with players are off for the first few seconds (mpGrace).
@@ -1783,7 +1792,7 @@ const mpTeam=()=>score+[...MP.peers.values()].reduce((a,pe)=>a+(pe.s||0),0);
 function drawMpMarks(){let n=0;
   if(MP.on&&!dead){const list=[...MP.peers.values()].filter(pe=>pe.g&&!pe.dead).map(pe=>({pe,d:pe.g.position.distanceTo(plane.position)})).sort((a,b)=>a.d-b.d);let edges=0;
     for(const {pe,d} of list){const sp=pe.g.position.clone().project(cam),inView=sp.z<1&&Math.abs(sp.x)<.92&&Math.abs(sp.y)<.88;if(!inView&&++edges>3)continue;let el=mpMarks[n];if(!el){el=document.createElement('div');el.className='mpk';el.innerHTML='<i></i><span></span>';document.body.appendChild(el);mpMarks.push(el)}
-      const txt=pe.n+' '+(d<1000?(d|0)+' m':(d/1000).toFixed(1)+' km');
+      const txt=pe.n+(pe.z?' PAUSED ':' ')+(d<1000?(d|0)+' m':(d/1000).toFixed(1)+' km');
       let x=sp.x,y=sp.y;if(!inView){if(sp.z>1){x=-x;y=-y}const m=Math.max(Math.abs(x)/.9,Math.abs(y)/.82,1e-6);x/=m;y/=m}   // behind you: flip, then push to the edge
       el.classList.toggle('edge',!inView);el.style.display='block';el.style.left=(x+1)/2*innerWidth+'px';el.style.top=(1-y)/2*innerHeight+'px';
       el.firstChild.style.transform=inView?'':`rotate(${Math.atan2(-y,x)}rad)`;if(el.lastChild.textContent!==txt)el.lastChild.textContent=txt;n++}}
@@ -2000,7 +2009,7 @@ zoomEl.addEventListener('click',()=>{zoomEl.hidden=true});
 // ---- Pause: P (or the PAUSE button) freezes the game and its sound; P or a tap carries on. Switching away from the
 // tab or app pauses too. Only while flying.
 let paused=false;const pauseEl=document.getElementById('pause');
-function setPause(on){if(on&&dead)on=false;if(on===paused)return;paused=on;pauseEl.hidden=!on;
+function setPause(on){if(on&&dead)on=false;if(on===paused)return;paused=on;pauseEl.hidden=!on;MP.sendT=0;if(!on)mpGrace=Math.max(mpGrace,3);   // co-op: tell the others at once; no collisions for 3 s after resuming
   if(AC){if(on)AC.suspend();else AC.resume()}if(on)for(const key in k)k[key]=0;   // let go of every held key / button
   touchEl.querySelectorAll('[data-a=pause]').forEach(b=>{b.classList.toggle('on',on);b.textContent=on?'RESUME':'PAUSE'});
   document.querySelectorAll('.keys [data-k=p]').forEach(e=>{e._on=on;e.classList.toggle('on',on)})}   // the P key stays lit while paused
@@ -2012,7 +2021,7 @@ lbShow({entry:true,hello:true,letters:[...lastIni],pos:0});   // ask for initial
 document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getElementById('bH').onclick=()=>{initAudio();reset(1)};document.getElementById('bX').onclick=()=>{initAudio();reset(2)};document.getElementById('bE').onclick=()=>{initAudio();reset(3)};
 
 (function loop(t){
-  if(paused){last=t;r.render(scene,cam);requestAnimationFrame(loop);return}   // paused: the world stands still
+  if(paused){const pdt=Math.min((t-last)/1000,.05);last=t;mpTick(pdt);mpUpdate(pdt);r.render(scene,cam);requestAnimationFrame(loop);return}   // paused: the world stands still (but co-op keeps telling the others, and shows them)
   const dt=Math.min((t-last)/1000,.05);last=t;
   updateTiles(plane.position.x,plane.position.z);
   if(!dead){
