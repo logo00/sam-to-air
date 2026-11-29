@@ -249,7 +249,7 @@ function recolourTiles(){for(const t of tiles.values()){t.dirty=true;disposeTree
 // costs points (they are civilian); flying into one is a crash. Each town is drawn as two instanced meshes (walls, roofs).
 const wallGeo=new T.BoxGeometry(1,1,1).translate(0,.5,0),roofGeo=new T.ConeGeometry(.71,1,4).rotateY(Math.PI/4).translate(0,.5,0);
 const wallMat=new T.MeshLambertMaterial({color:0xffffff}),roofMat2=new T.MeshLambertMaterial({color:0xffffff,flatShading:true});
-const WALLS=[0xe8e2d0,0xd9cbb0,0xc9c1b4,0xb8a48a,0xf2efe8],ROOFS=[0x5a5550,0x6b4a3a,0x4a4f58,0x7a6a5a],RUBBLE=new T.Color(0x4a4744);
+const WALLS=[0xe8e2d0,0xd9cbb0,0xc9c1b4,0xb8a48a,0xf2efe8],ROOFS=[0x5a5550,0x6b4a3a,0x4a4f58,0x7a6a5a],RUBBLE=new T.Color(0x1c1a18);   // charred
 function townFor(ix,iz){
   if(hs(ix*7.13+.5,iz*3.71+.5)>(MAP.townP||.4))return null;
   const city=hs(ix+11.3,iz+4.7)<.25,R=city?8:5,r=R*18+15,room=TILE-2*r-40;   // 1 in 4 is a bigger city
@@ -910,7 +910,7 @@ function siteOk(ty,x,z){if(forest(x,z)>(ty.strip?0:.15)||ty.strip&&(forest(x-90,
 const targets=[],COMBO=6000,mkGeo=new T.OctahedronGeometry(7);
 // Free a removed target's own geometry and materials (shared ones are kept).
 function removeTarget(tg){scene.remove(tg);tg.traverse(o=>{if(!o.isMesh||o.userData.keep)return;if(o.geometry!==mkGeo)o.geometry.dispose();
-  const m=o.material;if(m!==roofMat&&m!==topMat&&!mkMats.includes(m))m.dispose()})}
+  const m=o.material;if(m!==roofMat&&m!==topMat&&m!==CHAR&&!mkMats.includes(m))m.dispose()})}
 let score=0,mult=1,lastKill=-1e9,curAlt=999,msgT=0,best=0;
 try{best=+localStorage.getItem('samToAirBest')||0}catch(e){}
 const scoreEl=document.getElementById('s'),msgEl=document.getElementById('m');
@@ -1012,7 +1012,23 @@ function makeVehicle(kind,road,s,dir,raid){const ty=VEH[kind],g=new T.Group();
 function placeVehicle(g){const u=g.userData,a=roadAt(u.road,u.s),y=groundAt(a.x,a.z);g.position.set(a.x,y,a.z);
   const ahead=roadAt(u.road,u.s+u.dir*6);g.lookAt(ahead.x,groundAt(ahead.x,ahead.z),ahead.z)}   // faces where it's going, tilting with the road
 function removeVehicle(g){const i=vehicles.indexOf(g);if(i>=0)vehicles.splice(i,1);const j=targets.indexOf(g);if(j>=0)targets.splice(j,1);removeTarget(g)}
-function clearVehicles(){for(const g of [...vehicles])removeVehicle(g);roadTraffic.clear()}
+function clearVehicles(){for(const g of [...vehicles])removeVehicle(g);roadTraffic.clear();clearWrecks()}
+// Wrecks: a destroyed ground target or vehicle stays as a charred black hulk (all its parts share one material), smoulders
+// for a few seconds, then after 10 s sinks into the ground over 2 s and is freed. At most 40 at once (the oldest go first).
+const CHAR=new T.MeshLambertMaterial({color:0x151311,flatShading:true}),wrecks=[];
+function wreck(g){for(const l of [vehicles,targets]){const i=l.indexOf(g);if(i>=0)l.splice(i,1)}
+  g.traverse(o=>{if(!o.isMesh)return;if(o.geometry===mkGeo){o.visible=false;return}const m=o.material;
+    if(m!==CHAR&&!o.userData.keep&&m!==roofMat&&m!==topMat&&!mkMats.includes(m))m.dispose();o.material=CHAR});
+  g.rotation.z+=(Math.random()-.5)*.2;g.rotation.x+=(Math.random()-.5)*.15;g.scale.y*=.8;   // slumped
+  const b=new T.Box3().setFromObject(g);g.userData.wreck={t:10,sink:Math.max(4,b.max.y-b.min.y+2)/2,smk:0};
+  wrecks.push(g);if(wrecks.length>40)removeTarget(wrecks.shift())}
+function updateWrecks(dt){const C=cam.position;
+  for(let i=wrecks.length-1;i>=0;i--){const g=wrecks[i],w=g.userData.wreck;w.t-=dt;
+    if(w.t>4&&(w.smk-=dt)<=0&&g.position.distanceTo(C)<2500){w.smk=.35;const p=g.position.clone();p.y+=3;p.x+=(Math.random()-.5)*4;p.z+=(Math.random()-.5)*4;
+      explode(p,8+Math.random()*6,0x2a2a2a,true).material.opacity=.5}   // smouldering
+    if(w.t<0)g.position.y-=w.sink*dt;
+    if(w.t<-2){removeTarget(g);wrecks.splice(i,1)}}}
+function clearWrecks(){for(const g of wrecks)removeTarget(g);wrecks.length=0}
 function spawnTraffic(r){if(dead)return;const st={};roadTraffic.set(r.key,st);
   if(Math.random()<.75){const n=2+Math.floor(Math.random()*3),dir=Math.random()<.5?1:-1,s0=r.len*(.2+Math.random()*.6);   // a convoy, 25 m apart
     for(let k=0;k<n;k++)makeVehicle(Math.random()<.45?'tank':'truck',r,Math.max(0,Math.min(r.len,s0-dir*k*25)),dir)}
@@ -1284,7 +1300,7 @@ function kill(hits,pos,src){const lines=[];let gain=0;
   const civ=src==='photo'?[]:hits.filter(tg=>tg.userData.ty.civ);hits=hits.filter(tg=>!tg.userData.ty.civ);
   const destroy=tg=>{if(src==='photo'){tg.userData.photo=true;tg.userData.mk.visible=false;return}if(tg.userData.air){downAir(tg);return}
     if(tg.userData.ship){explode(tg.position.clone().setY(8),tg.userData.ty.len*.5);tg.userData.sinking=0;targets.splice(targets.indexOf(tg),1);return}   // ships sink
-    if(tg.userData.car){explode(tg.position.clone().setY(tg.position.y+2),16);removeVehicle(tg);return}if(tg.userData.veh){explode(tg.position.clone().setY(tg.position.y+3),30);removeVehicle(tg);return}explode(tg.position.clone().setY(tg.position.y+10),60);removeTarget(tg);targets.splice(targets.indexOf(tg),1);
+    if(tg.userData.car){explode(tg.position.clone().setY(tg.position.y+2),16);wreck(tg);return}if(tg.userData.veh){explode(tg.position.clone().setY(tg.position.y+3),30);wreck(tg);return}explode(tg.position.clone().setY(tg.position.y+10),60);wreck(tg);
     if(tg.userData.site){deadSites.add(tg.userData.site);mpSend('kill',{s:tg.userData.site,n:lastIni})}};   // co-op: it goes for everyone
   const pts=tg=>Math.round(tg.userData.ty.pts*(tg.userData.raid?3:1)*(src==='photo'?.6:1));   // raiders count triple; a photo is worth 60%
   if(src==='missile'){for(const tg of hits){gain+=pts(tg);lines.push(`+${pts(tg)}  ${tg.userData.raid?'RAIDER x3, ':''}MISSILE: NO BONUSES`);sndScore(1);destroy(tg)}}
@@ -1735,7 +1751,7 @@ function mpState(p){if(!p||p.f===MP.id||!CRAFT[p.c])return;let pe=MP.peers.get(p
 function mpDrop(id){const pe=MP.peers.get(id);if(pe&&pe.g)scene.remove(pe.g);MP.peers.delete(id)}
 function mpKill(siteId,who,quiet){deadSites.add(siteId);const tg=targets.find(t=>t.userData.site===siteId);if(!tg)return;
   if(!quiet){explode(tg.position.clone().setY(tg.position.y+10),60);if(who)msg(who+' DESTROYED A '+tg.userData.ty.name)}
-  removeTarget(tg);targets.splice(targets.indexOf(tg),1)}
+  if(quiet){removeTarget(tg);targets.splice(targets.indexOf(tg),1)}else wreck(tg)}
 function mpUpdate(dt){const now=performance.now();if(mpGrace>0)mpGrace-=dt;
   for(const [id,pe] of MP.peers){if(now-pe.t>6000){mpDrop(id);continue}if(!pe.g)continue;
     const age=Math.min(1,(now-pe.t)/1000),target=pe.tp.clone().addScaledVector(pe.tv,age);   // predict where it is now from its velocity
@@ -2083,7 +2099,8 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
       eng.frequency.setTargetAtTime(craft.engHz+spool*starve*70+spd*.16,tt,.1);engG.gain.setTargetAtTime(craft.ufo?.02:.04+spool*starve*.06,tt,.1);
       ufoG.gain.setTargetAtTime(craft.ufo?.07+spool*.05:0,tt,.2);if(craft.ufo){const f0=200+spool*260+Math.min(spd,700)*.35;ufoA.frequency.setTargetAtTime(f0,tt,.25);ufoB.frequency.setTargetAtTime(f0*1.503,tt,.25)}   // UFO: spacey warble
       gunG.gain.setTargetAtTime(firing&&craft.gunHz?.35:0,tt,.015);   // continuous gatling sound (A-10 only)
-      windG.gain.setTargetAtTime(Math.min(.3,spd*spd/120000),tt,.2);if(wtxt)beep(880,.15,.06)}
+      windG.gain.setTargetAtTime(.1*(1-Math.exp(-spd*spd/12000))*(firing?.5:1),tt,.2);   // wind rush levels off at a cap below the quietest gun, and dips while firing
+      if(wtxt)beep(880,.15,.06)}
     // HUD: line 1 = flying, line 2 = status (only what applies right now)
     const st=[brk>.5&&'SPEED BRAKES',spd>VNE&&'OVERSPEED',stalled&&'STALL',invT>3&&'ENGINE STARVING',
       mode&&(mode===2?'EXPERT':mode===3?'EASY':'HARD')+'  FLARES '+flaresLeft+'/'+flareMax()+(flaresLeft<flareMax()?' +':'')+' (R)',mode===2&&craft.guns.length&&'AMMO '+craft.guns.map((g,i)=>g.label+' '+Math.ceil(ammo[i])).join(' / '),bombSt.length&&'BOMBS '+bombsReady()+'/'+bombSt.length+' (G)',craft.msl&&craft.msl.label+' '+mslReady()+'/'+mslSt.length+' (E)'+(locked()?' LOCKED':lockTgt?' LOCKING':''),mode&&alt<LOW_RADAR&&'BELOW RADAR',
@@ -2121,7 +2138,7 @@ updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
   for(let i=targets.length-1;i>=0;i--){const tg=targets[i];tg.userData.mk.rotation.y+=2*dt;if(tg.userData.spin)tg.userData.spin.rotation.y+=1.2*dt;
   }
   const hoopDist=updateHoops(t/1000);
-  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateShips(dt);updateRaid(dt);updateDamageSmoke(dt);updateZoneMsg(dt);drawAirBrackets();
+  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateWrecks(dt);updateShips(dt);updateRaid(dt);updateDamageSmoke(dt);updateZoneMsg(dt);drawAirBrackets();
   if(!dead)gameMs+=dt*1000;if(gameMs-lastKill>COMBO)mult=1;for(let i=bonuses.length-1;i>=0;i--)if(bonuses[i].until<=gameMs)bonuses.splice(i,1);   // spree and bonuses run out
   const cl=Math.max(0,1-(gameMs-lastKill)/COMBO),bs=bonusSum(),tm=mult*(1+bs);
   if(!dead&&mode)rankUp(dt);   // Easy, Hard and Expert: one rank point per second you stay alive (none in Fun mode)
