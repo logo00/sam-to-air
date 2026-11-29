@@ -365,7 +365,7 @@ function updateHoops(now){nearestHoop=null;let best=1e9;const P=plane.position;
     if(d>200||dead){h.side=null;continue}
     hoopLocal.copy(P);h.m.worldToLocal(hoopLocal);const side=Math.sign(hoopLocal.z);
     if(ready&&h.side!==null&&side!==h.side&&Math.hypot(hoopLocal.x,hoopLocal.y)<HOOP_R-3){
-      h.used=now;hull=100;fuel=1;flaresLeft=flareMax();heat=0;overheat=false;refillAmmo();const hp=50;score+=hp;msg((mode===2?'REPAIRED, RELOADED + REFUELED  +':'REPAIRED  +')+hp);
+      h.used=now;hull=100;fuel=1;flaresLeft=flareMax();heat=0;overheat=false;refillAmmo();const hp=noPts()?0:50;score+=hp;msg((mode===2?'REPAIRED, RELOADED + REFUELED':'REPAIRED')+(hp?'  +'+hp:''));
       tone(600,.25,.15,'triangle');tone(900,.4,.15,'triangle',.12)}
     h.side=side}
   return best}
@@ -668,6 +668,7 @@ const G=9.81,FT=3.281,tmpV=new V(),vel=new V(),fwd=new V(),rt=new V(),camT=new V
 // Empty, the engine dies and you glide. (Not for the UFO, which has its one-minute limit instead.)
 const FUEL_FULL_S=180,fuEl=document.getElementById('fu'),fulEl=document.getElementById('ful');let fuel=1;
 const usesFuel=()=>mode===2&&!craft.ufo;
+const noPts=()=>craft.camera&&mode!==2;   // the SR-71 only scores in Expert, where it must keep flying through hoops to refuel
 const hfEl=document.getElementById('hf'),hlEl=document.getElementById('hl'),huEl=document.getElementById('hu'),hulEl=document.getElementById('hul');
 const cfEl=document.getElementById('cf'),rainEl=document.getElementById('rain');let cfo=0;
 const retEl=document.getElementById('ret'),bmEl=document.getElementById('bm'),warnEl=document.getElementById('warn'),amp=document.getElementById('amp'),aml=document.getElementById('aml');
@@ -1048,7 +1049,7 @@ function updateVehicles(dt){
 let raid=null,raidCd=40;
 function raidUnits(){return raid?raid.units.filter(u=>u.userData.air?airs.includes(u)&&!u.userData.down:vehicles.includes(u)):[]}
 function endRaid(text,bonus){if(!raid)return;for(const u of raidUnits()){if(u.userData.air){scene.remove(u);airs.splice(airs.indexOf(u),1)}else removeVehicle(u)}
-  if(text){msg(text);if(bonus){score+=bonus;if(score>best)best=score}}raid=null;raidCd=70+Math.random()*60}
+  if(text){msg(text);if(bonus&&!noPts()){score+=bonus;if(score>best)best=score}}raid=null;raidCd=70+Math.random()*60}
 function startRaid(tw,ix,iz){const road=roadFor(ix,iz),opts=['plane'];if(airEra()=='jet')opts.push('heli');if(road&&road.len>300)opts.push('tanks','tanks');
   const kind=opts[Math.floor(Math.random()*opts.length)];raid={tw,ix,iz,units:[],t:0,smokeT:0,killed:0};
   if(kind=='tanks'){const s0=Math.min(road.len-5,650);for(let k=0;k<2;k++)raid.units.push(makeVehicle('tank',road,Math.min(road.len,s0+k*22),-1,raid));raid.limit=s0/7+45}
@@ -1240,7 +1241,7 @@ function updateThreats(dt){
       if(u.tgt===plane){const d=m.position.distanceTo(plane.position);u.minD=Math.min(u.minD,d);
         // evade: it overshoots you, or you keep up a hard turn (over 0.35 rad/s, about 5 g at cruise) for ~0.5s while it is within 600 m
         u.strain=d<600&&turnRate>.35?(u.strain||0)+dt:Math.max(0,(u.strain||0)-dt);
-        if(u.strain>.5||u.minD<130&&d>u.minD+40){u.tgt=null;u.t=Math.min(u.t,1.5);const mp=50;score+=mp;msg('MISSILE EVADED  +'+mp)}}}
+        if(u.strain>.5||u.minD<130&&d>u.minD+40){u.tgt=null;u.t=Math.min(u.t,1.5);const mp=noPts()?0:50;score+=mp;msg('MISSILE EVADED'+(mp?'  +'+mp:''))}}}
     u.v.setLength(sp);m.position.addScaledVector(u.v,dt);m.lookAt(m.position.clone().add(u.v));
     if((u.puff-=dt)<0){u.puff=.04;const p=explode(m.position,8,0xdddddd,true);p.material.opacity=.5}   // smoke trail
     let boomHere=u.t<0||m.position.y<H(m.position.x,m.position.z);
@@ -1258,7 +1259,7 @@ function updateThreats(dt){
 // (1 per second; not in Fun mode, where nothing shoots back). Every RANK_STEP points you go up a rank, which pays a one-off rank bonus that grows each time (250 x rank) and brings
 // more enemy fighters. All score multipliers are temporary (see below).
 const RANK_STEP=60;let rankPts=0,rank=1;
-function rankUp(p){rankPts+=p;while(rankPts>=RANK_STEP){rankPts-=RANK_STEP;rank++;const b=250*rank;score+=b;
+function rankUp(p){if(noPts())return;rankPts+=p;while(rankPts>=RANK_STEP){rankPts-=RANK_STEP;rank++;const b=250*rank;score+=b;
   msg(`RANK ${rank}!\nRANK BONUS +${b}`);tone(520,.2,.15,'triangle');tone(780,.25,.15,'triangle',.12);tone(1040,.4,.15,'triangle',.24);
   if(score>best){best=score;try{localStorage.setItem('samToAirBest',best)}catch(e){}}}}
 // Scoring when targets are destroyed. Each kill scores its points x (spree) x (1 + bonus multipliers):
@@ -1285,8 +1286,9 @@ function updateBonusFeed(){const live=new Set();
   for(const k of [...bfMap.keys()])if(!live.has(k))bfDrop(k);
   const base=matchMedia('(max-height:520px)').matches?52:70,h=bfMap.size?bfEl.offsetTop+bfEl.offsetHeight+10:0;msgEl.style.top=Math.max(base,h)+'px'}   // keep messages clear of the stack
 // SR-71 reconnaissance camera (fire button): a photo every 3 s. The 2 nearest enemy sites, vehicles or ships near the
-// middle of the screen within 3 km, in plain view (no hill or cloud in the way) and not yet photographed, are recorded:
-// a flat 30% of their points (no sprees or bonuses), and their markers go out. Nothing is destroyed.
+// middle of the screen within 3 km, in plain view (no hill or cloud in the way) and not yet photographed, are recorded
+// and their markers go out. Nothing is destroyed. Outside Expert the SR-71 scores no points at all (no hoop, evasion,
+// rank or raid bonuses either). In Expert, where its fuel runs out fast, each photo scores a flat 30% (no sprees or bonuses).
 let photoCd=0;const flashEl=document.getElementById('flash');
 function takePhoto(){if(dead||photoCd>0)return;photoCd=3;
   flashEl.style.transition='none';flashEl.style.opacity=.55;requestAnimationFrame(()=>{flashEl.style.transition='opacity .5s';flashEl.style.opacity=0});
@@ -1303,8 +1305,8 @@ function kill(hits,pos,src){const lines=[];let gain=0;
     if(tg.userData.ship){explode(tg.position.clone().setY(8),tg.userData.ty.len*.5);tg.userData.sinking=0;targets.splice(targets.indexOf(tg),1);return}   // ships sink
     if(tg.userData.car){explode(tg.position.clone().setY(tg.position.y+2),16);wreck(tg);return}if(tg.userData.veh){explode(tg.position.clone().setY(tg.position.y+3),30);wreck(tg);return}explode(tg.position.clone().setY(tg.position.y+10),60);wreck(tg);
     if(tg.userData.site){deadSites.add(tg.userData.site);mpSend('kill',{s:tg.userData.site,n:lastIni})}};   // co-op: it goes for everyone
-  const pts=tg=>Math.round(tg.userData.ty.pts*(tg.userData.raid?3:1)*(src==='photo'?.3:1));   // raiders count triple; a photo is worth 30%
-  if(src==='photo'){for(const tg of hits){gain+=pts(tg);lines.push(`+${pts(tg)}  PHOTO: ${tg.userData.ty.name} (NO BONUSES)`);sndScore(1);destroy(tg)}}   // recon pays flat: no sprees or bonuses
+  const pts=tg=>Math.round(tg.userData.ty.pts*(tg.userData.raid?3:1));   // raiders count triple
+  if(src==='photo'){for(const tg of hits){const g=noPts()?0:Math.round(pts(tg)*.3);gain+=g;lines.push(`${g?'+'+g+'  ':''}PHOTO: ${tg.userData.ty.name} RECORDED${g?' (30%, NO BONUSES)':''}`);destroy(tg)}tone(1400,.08,.06,'square')}   // recon: scores a flat 30% in Expert only
   else if(src==='missile'){for(const tg of hits){gain+=pts(tg);lines.push(`+${pts(tg)}  ${tg.userData.raid?'RAIDER x3, ':''}MISSILE: NO BONUSES`);sndScore(1);destroy(tg)}}
   else{const d=plane.position.distanceTo(pos),upY=new V(0,1,0).applyQuaternion(plane.quaternion).y;
     if(src!=='photo'){if(d>1500)addBonus('SNIPER SHOT',1,15);else if(d>800)addBonus('LONG SHOT',.5,15)}   // (a spy camera always works from afar)
@@ -1314,7 +1316,7 @@ function kill(hits,pos,src){const lines=[];let gain=0;
       const m=mult*(1+bonusSum()),g=Math.round(pts(tg)*m);gain+=g;
       lines.unshift(`+${g}  (${pts(tg)} x${+m.toFixed(2)})${tg.userData.raid?'  RAIDER x3':''}${src==='photo'?'  PHOTO: '+tg.userData.ty.name:''}`);sndScore(mult);destroy(tg)}
   }
-  score+=gain;if(hits.length)msg(lines.join('\n'));if(hits.length)rankUp(10*hits.length);
+  score+=gain;if(hits.length)msg(lines.join('\n'));if(hits.length&&src!=='photo')rankUp(10*hits.length);
   for(const tg of civ){destroy(tg);civPenalty(tg.userData.ty.name)}   // civilians: points off
   if(score>best){best=score;try{localStorage.setItem('samToAirBest',best)}catch(e){}}
 }
@@ -1804,7 +1806,8 @@ const LB_ORDER=[0,3,1,2];
 // And one per map, once the shared board has a map column (lbMapCol: null = not checked yet, false = not there yet, in
 // which case every map shares one board per difficulty as before). Scores from before maps count as Continental.
 let lbMapCol=null;const mapOf=e=>MAPS[e.map]?e.map:'continental';
-const lbClean=a=>{if(!Array.isArray(a))return[];const n={};return a.filter(e=>e&&/^[A-Z]{3}$/.test(e.n)&&Number.isFinite(e.s)&&CRAFT_SHORT[e.c]&&MODE_SHORT[e.m]).sort((x,y)=>y.s-x.s).filter(e=>{const k=mapOf(e)+e.m;return (n[k]=(n[k]||0)+1)<=LB_N})};
+const SR71_CUT=1795979358870;   // SR-71 scores from before its scoring was reined in are dropped (also from scores saved on the device)
+const lbClean=a=>{if(!Array.isArray(a))return[];const n={};return a.filter(e=>e&&/^[A-Z]{3}$/.test(e.n)&&Number.isFinite(e.s)&&CRAFT_SHORT[e.c]&&MODE_SHORT[e.m]&&!(e.c==='sr71'&&!(e.d>SR71_CUT))).sort((x,y)=>y.s-x.s).filter(e=>{const k=mapOf(e)+e.m;return (n[k]=(n[k]||0)+1)<=LB_N})};
 function lbLocal(){try{return lbClean(JSON.parse(localStorage.getItem(LB_KEY)||'[]'))}catch(e){return[]}}
 // The board being shown and where it came from ('online', 'cached' = the last shared board seen, 'offline', 'local').
 const LB_CACHE='samToAirBoardCache';let lbList=lbLocal(),lbSrc='local';
