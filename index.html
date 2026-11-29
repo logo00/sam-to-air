@@ -1051,11 +1051,12 @@ function updateRaid(dt){
   if(raid.t>raid.limit)return endRaid('THE VILLAGE HAS FALLEN');
   if(alive.some(u=>Math.hypot(u.position.x-tw.cx,u.position.z-tw.cz)<tw.r+450)&&(raid.smokeT-=dt)<=0){raid.smokeT=.5;   // the village burns while they're at it
     const a=Math.random()*6.3,r=Math.random()*tw.r,x=tw.cx+Math.cos(a)*r,z=tw.cz+Math.sin(a)*r,sm=explode(new V(x,groundAt(x,z)+6,z),18,Math.random()<.3?0xff7722:0x555555,true);sm.material.opacity=.6}}
-// ---- Ships, on large open water only (the islands' sea, big lakes and oases): fast patrol boats with a deck gun, slow
-// unarmed cargo ships, and destroyers with AA guns (in the jet era, missile frigates that also fire SAMs at jets).
+// ---- Ships, on large open water only (the islands' sea, big lakes and oases): fast patrol boats with a deck gun, civilian
+// cargo ships (scenery like cars: they can't be hit and score nothing), and destroyers with AA guns (in the jet era, missile frigates that also fire SAMs at jets).
 // Armed ships use the same rules as AA and SAM sites (so they hold fire in Fun mode). They steer clear of the shore,
 // leave a foam wake, and sink when destroyed.
-const SHIPS={patrol:{name:'PATROL BOAT',pts:200,rad:9,ht:5,hp:4,len:24,beam:5,spd:13,aa:true},cargo:{name:'CARGO SHIP',pts:350,rad:22,ht:14,hp:12,len:90,beam:14,spd:6},
+const SHIPS={patrol:{name:'PATROL BOAT',pts:200,rad:9,ht:5,hp:4,len:24,beam:5,spd:13,aa:true},cargo:{name:'CARGO SHIP',pts:0,civ:true,rad:22,ht:14,hp:12,len:90,beam:14,spd:6},   // civilian: scenery, can't be hit, no points (like cars)
+  
   destroyer:{name:'DESTROYER',pts:700,rad:28,ht:16,hp:16,len:110,beam:12,spd:9,aa:true},frigate:{name:'MISSILE FRIGATE',pts:800,rad:28,ht:16,hp:16,len:110,beam:13,spd:9,aa:true,sam:true}};
 const SHIP_HULL=ML(0x5d646c),SHIP_DECK=ML(0x8b9096),SHIP_RED=ML(0x6a2e2a),SHIP_WHITE=ML(0xe6e6de),CONT=[0xb8322e,0x2e5fb8,0xd8b23a,0x3d8a5a,0xe07a2e].map(ML);
 const ships=[];let shipT=0;
@@ -1071,7 +1072,7 @@ function makeShip(kind,x,z,hd){const ty=SHIPS[kind],g=new T.Group(),L=ty.len,W=t
     const br=P(hd,uCyl,MAT.dark,.35,kind=='patrol'?3:7,.35,0,.8,0);br.rotation.x=Math.PI/2;g.add(hd);g.userData.head=hd}   // the turret that tracks you
   g.traverse(o=>o.castShadow=true);g.position.set(x,0,z);g.rotation.y=hd;
   Object.assign(g.userData,{ty,ship:true,rad:ty.rad,hp:ty.hp,hd,spd:ty.spd*(.85+Math.random()*.3),mk:new T.Object3D(),cd:3+Math.random()*4,range:1600+Math.random()*800,burst:0,shotAcc:0,wake:0,bob:Math.random()*6});
-  scene.add(g);ships.push(g);targets.push(g);return g}
+  scene.add(g);ships.push(g);if(!ty.civ)targets.push(g);return g}
 const openWater=(x,z,r)=>{if(H(x,z)>0)return false;for(let a=0;a<6.28;a+=.785)if(H(x+Math.cos(a)*r,z+Math.sin(a)*r)>0)return false;return true};
 function clearShips(){for(const g of ships){const j=targets.indexOf(g);if(j>=0)targets.splice(j,1);removeTarget(g)}ships.length=0}
 function updateShips(dt){const P=plane.position;
