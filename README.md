@@ -5,9 +5,10 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 
 ## What's in it
 
-- Four aircraft with real-world speed envelopes and guns: **A-10 Warthog**, **Spitfire Mk IX**, **Sopwith Camel** and **F-22 Raptor** (supersonic, 9 g, stealthy: SAMs launch at shorter range).
+- Six aircraft, newest to oldest on the menu (keys 1-6): **F-22 Raptor** (supersonic, 9 g, stealthy: SAMs launch at shorter range), **A-10 Warthog**, **SR-71 Blackbird**, **Spitfire Mk IX**, **Sopwith Camel** and the **Wright Flyer**, with real-world speed envelopes.
+- The **SR-71 Blackbird** is unarmed, as in real life (a spy plane): Mach 3 but slow to turn. Its fire button takes reconnaissance photos: every enemy site or vehicle in shot within 5 km, with no hill or cloud in the way, scores 60% of its points (spree and bonuses count), and its marker goes out. Nothing is destroyed.
 - The **1903 Wright Flyer**: about 30 kt flat out, with a prone pilot armed with a Colt .45 revolver: one shot per press, 6 rounds, then a reload.
-- A special **UFO**: anti-gravity (never stalls), the throttle sets its speed from 10 kt to Mach 2, armed only with a laser beam, and it can only fly for 1 minute per run before it goes home and the run ends.
+- (Off the menu for now) A special **UFO**: anti-gravity (never stalls), the throttle sets its speed from 10 kt to Mach 2, armed only with a laser beam, and it can only fly for 1 minute per run before it goes home and the run ends.
 - Endless procedural terrain at real scale (1 unit = 1 m): hills, lakes, snowy mountain ranges, forests, towns and cities.
 - Clouds of three kinds, mixed across the sky: fair-weather cumulus, flat stratus sheets and towering cumulus. Fly into one and the view whites out.
 - Rain squalls under most towering cumulus: fly into one for rain, poor visibility and turbulence.
