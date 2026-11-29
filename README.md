@@ -76,3 +76,10 @@ To run it locally, open `index.html` in a browser while online (three.js loads f
 ## App Store version
 
 The repository also contains an iPhone and iPad app built with Capacitor (`ios/`, `capacitor.config.json`, `codemagic.yaml`). It plays offline, with its 3D library bundled in, and has ads from Google AdMob: a rewarded "continue" offer and a full-screen ad after every third finished run. The website stays ad-free. See [APPSTORE.md](APPSTORE.md) for the full steps to publish it, and run `npm run build` to rebuild the app's web files.
+
+## Photo credits
+
+Menu photos come from Wikimedia Commons and are all free to use (public domain or CC0):
+F-22 (Master Sgt. Andy Dunaway, USAF), F-117 (Staff Sgt. Aaron Allmon II, USAF), F/A-18 (US Air Force), A-10 (Master Sgt. William Greer, USAF),
+SR-71 (USAF / Judson Brohmer), MiG-21 (U.S. Embassy photo by Army Maj. Dana Hampton), F-82 (United States Air Force),
+Spitfire (Anefo / Nationaal Archief, CC0), Sopwith Camel (Max Smith, public domain), Wright Flyer (John T. Daniels, 1903).
