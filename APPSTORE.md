@@ -62,20 +62,24 @@ At <https://appstoreconnect.apple.com>, go to **Apps → + → New App**:
 
 **Subtitle** (30 characters max): `Dogfights, bombs and a UFO`
 
-**Promotional text:** `Fly an A-10, Spitfire, Sopwith Camel, F-22, Wright Flyer or a one-minute UFO. Bomb bases, dodge SAMs, fly co-op online and climb the shared leaderboards.`
+**Promotional text:** `Ten aircraft from the Wright Flyer to the F-22 and SR-71. Bomb bases, dodge SAMs, fly co-op online and climb the shared leaderboards.`
 
 **Description:**
 
 ```
 Take to the skies over an endless low-poly world of hills, lakes, snowy mountains, forests, farmland and towns.
 
-SIX AIRCRAFT
+TEN AIRCRAFT
+• F-22 Raptor: supersonic and stealthy, with internal bombs and missiles
+• F-117 Nighthawk: the black stealth jet, with guided bombs and no gun
+• F/A-18 Hornet: gun, Sidewinders and bombs
 • A-10 Warthog with its 30 mm cannon, Mk 82 bombs and Sidewinder missiles
+• SR-71 Blackbird: Mach 3 spy plane, armed only with a camera
+• MiG-21 Fishbed: the classic Soviet delta-wing fighter
+• F-82 Twin Mustang: two Mustangs joined at the wing
 • Spitfire Mk IX fighter-bomber
 • Sopwith Camel, the WWI biplane
-• F-22 Raptor: supersonic, stealthy, with internal bombs and missiles
-• The 1903 Wright Flyer, with a pilot armed with a Colt .45
-• A UFO with a laser and anti-gravity, but only for one minute per run
+• The 1903 Wright Flyer, with a pilot armed with a Colt .45 and dynamite
 
 REAL FLIGHT, ARCADE FUN
 Real speeds and gravity, stalls, flaps and air brakes, with easy twin-thumb touch controls.
