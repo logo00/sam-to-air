@@ -1095,6 +1095,16 @@ function updateShips(dt){const P=plane.position;
     const sp=blocked(0,L*.6)?u.spd*.2:u.spd;g.position.x+=Math.sin(u.hd)*sp*dt;g.position.z+=Math.cos(u.hd)*sp*dt;
     u.bob+=dt;g.position.y=Math.sin(u.bob*1.3)*.25;g.rotation.set(Math.sin(u.bob*.9)*.012,u.hd,Math.sin(u.bob*1.1)*.02);
     if((u.wake-=dt)<=0&&g.position.distanceTo(P)<2500){u.wake=.25;const w=explode(new V(g.position.x-fx*L*.48,.4,g.position.z-fz*L*.48),L*.09+2,0xf4f8fa,true);w.material.opacity=.55}}}   // foam wake
+// ---- Damage smoke: anything hit but not yet destroyed (aircraft, vehicles, ships, sites) starts to smoke. The worse
+// the damage, the thicker, darker and more frequent the puffs, with flickers of fire when it's badly hurt. Aircraft
+// leave a trail as they fly. Only drawn within 3 km of you.
+function updateDamageSmoke(dt){const C=cam.position;
+  const puff=(o,air)=>{const u=o.userData;if(u.down||u.sinking!=null||!u.ty||!u.ty.hp)return;let dmg=1-u.hp/u.ty.hp;if(u.mslHit)dmg=Math.max(dmg,.6);
+    if(dmg<=.02||o.position.distanceTo(C)>3000)return;if((u.smokeT=(u.smokeT||0)-dt)>0)return;u.smokeT=(air?.09:.28)-dmg*(air?.04:.14);
+    const p=o.position.clone();if(air)p.addScaledVector(u.v.clone().normalize(),-(u.ty.zep?40:u.ty.r*.6));else p.y+=(u.ty.ht||4)*.7;
+    p.x+=(Math.random()-.5)*(air?2:(u.rad||5)*.6);p.z+=(Math.random()-.5)*(air?2:(u.rad||5)*.6);
+    const fire=dmg>.55&&Math.random()<dmg*.5,sm=explode(p,(air?4:7)+dmg*(air?8:16),fire?0xff7722:dmg>.5?0x333333:0x777777,true);sm.material.opacity=fire?.8:.45+dmg*.3};
+  for(const a of airs)puff(a,true);for(const t of targets)puff(t,false)}
 function dropSites(t){if(t.sites)for(const g of t.sites){const i=targets.indexOf(g);if(i>=0){removeTarget(g);targets.splice(i,1)}}t.sites=null}
 function rebuildSites(){clearVehicles();clearShips();targets.forEach(removeTarget);targets.length=0;for(const t of tiles.values())if(t.mesh){t.sites=null;buildSites(t)}}
 // ---- Hard mode: SAM sites, homing missiles, flares ----
@@ -2103,7 +2113,7 @@ updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
   for(let i=targets.length-1;i>=0;i--){const tg=targets[i];tg.userData.mk.rotation.y+=2*dt;if(tg.userData.spin)tg.userData.spin.rotation.y+=1.2*dt;
   }
   const hoopDist=updateHoops(t/1000);
-  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateShips(dt);updateRaid(dt);updateZoneMsg(dt);drawAirBrackets();
+  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateShips(dt);updateRaid(dt);updateDamageSmoke(dt);updateZoneMsg(dt);drawAirBrackets();
   if(!dead)gameMs+=dt*1000;if(gameMs-lastKill>COMBO)mult=1;for(let i=bonuses.length-1;i>=0;i--)if(bonuses[i].until<=gameMs)bonuses.splice(i,1);   // spree and bonuses run out
   const cl=Math.max(0,1-(gameMs-lastKill)/COMBO),bs=bonusSum(),tm=mult*(1+bs);
   if(!dead&&mode)rankUp(dt);   // Easy, Hard and Expert: one rank point per second you stay alive (none in Fun mode)
