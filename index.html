@@ -365,7 +365,7 @@ function updateHoops(now){nearestHoop=null;let best=1e9;const P=plane.position;
     if(d>200||dead){h.side=null;continue}
     hoopLocal.copy(P);h.m.worldToLocal(hoopLocal);const side=Math.sign(hoopLocal.z);
     if(ready&&h.side!==null&&side!==h.side&&Math.hypot(hoopLocal.x,hoopLocal.y)<HOOP_R-3){
-      h.used=now;hull=100;fuel=1;flaresLeft=flareMax();heat=0;overheat=false;refillAmmo();const hp=noPts()?0:50;score+=hp;msg((mode===2?'REPAIRED, RELOADED + REFUELED':'REPAIRED')+(hp?'  +'+hp:''));
+      h.used=now;hull=100;fuel=1;flaresLeft=flareMax();heat=0;overheat=false;const rearm=bombsReady()<bombSt.length;refillAmmo();const hp=noPts()?0:50;score+=hp;msg((mode===2?'REPAIRED, RELOADED + REFUELED':rearm?'REPAIRED + REARMED':'REPAIRED')+(hp?'  +'+hp:''));   // (bombs come back at every hoop, in every mode)
       tone(600,.25,.15,'triangle');tone(900,.4,.15,'triangle',.12)}
     h.side=side}
   return best}
