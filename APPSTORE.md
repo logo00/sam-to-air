@@ -87,6 +87,9 @@ Real speeds and gravity, stalls, flaps and air brakes, with easy twin-thumb touc
 MISSIONS EVERYWHERE
 Destroy bases, radar sites, airstrips, AA guns and SAM sites. Shoot down enemy fighters from your plane's era (squadrons break formation when they spot you), helicopters and zeppelins. Lock on with heat-seeking missiles, and drop flares to beat incoming SAMs.
 
+FIVE MAPS
+Continental, desert, high mountains, jungle and islands, each with its own terrain, towns, trees and weather.
+
 WEATHER
 Cumulus, stratus and towering storm clouds, with rain squalls that bounce you around.
 
