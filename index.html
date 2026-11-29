@@ -1051,8 +1051,47 @@ function updateRaid(dt){
   if(raid.t>raid.limit)return endRaid('THE VILLAGE HAS FALLEN');
   if(alive.some(u=>Math.hypot(u.position.x-tw.cx,u.position.z-tw.cz)<tw.r+450)&&(raid.smokeT-=dt)<=0){raid.smokeT=.5;   // the village burns while they're at it
     const a=Math.random()*6.3,r=Math.random()*tw.r,x=tw.cx+Math.cos(a)*r,z=tw.cz+Math.sin(a)*r,sm=explode(new V(x,groundAt(x,z)+6,z),18,Math.random()<.3?0xff7722:0x555555,true);sm.material.opacity=.6}}
+// ---- Ships, on large open water only (the islands' sea, big lakes and oases): fast patrol boats with a deck gun, slow
+// unarmed cargo ships, and destroyers with AA guns (in the jet era, missile frigates that also fire SAMs at jets).
+// Armed ships use the same rules as AA and SAM sites (so they hold fire in Fun mode). They steer clear of the shore,
+// leave a foam wake, and sink when destroyed.
+const SHIPS={patrol:{name:'PATROL BOAT',pts:200,rad:9,ht:5,hp:4,len:24,beam:5,spd:13,aa:true},cargo:{name:'CARGO SHIP',pts:350,rad:22,ht:14,hp:12,len:90,beam:14,spd:6},
+  destroyer:{name:'DESTROYER',pts:700,rad:28,ht:16,hp:16,len:110,beam:12,spd:9,aa:true},frigate:{name:'MISSILE FRIGATE',pts:800,rad:28,ht:16,hp:16,len:110,beam:13,spd:9,aa:true,sam:true}};
+const SHIP_HULL=ML(0x5d646c),SHIP_DECK=ML(0x8b9096),SHIP_RED=ML(0x6a2e2a),SHIP_WHITE=ML(0xe6e6de),CONT=[0xb8322e,0x2e5fb8,0xd8b23a,0x3d8a5a,0xe07a2e].map(ML);
+const ships=[];let shipT=0;
+function shipHull(g,L,W,Ht,mat){const sh=new T.Shape();sh.moveTo(-W/2,-L/2);sh.lineTo(W/2,-L/2);sh.lineTo(W/2,L*.28);sh.quadraticCurveTo(W/2,L*.45,0,L/2);sh.quadraticCurveTo(-W/2,L*.45,-W/2,L*.28);sh.closePath();
+  const geo=new T.ExtrudeGeometry(sh,{depth:Ht,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,-1.6,0),m=new T.Mesh(geo,mat);m.scale.z=-1;g.add(m);return m}   // (bow towards +z)
+function makeShip(kind,x,z,hd){const ty=SHIPS[kind],g=new T.Group(),L=ty.len,W=ty.beam;
+  if(kind=='patrol'){shipHull(g,L,W,3.2,SHIP_HULL);P(g,uBox,SHIP_DECK,3.2,2.4,6,0,1.6,-2);P(g,uBox,MAT.dark,2.6,.6,2,0,4,-.5)}
+  else if(kind=='cargo'){shipHull(g,L,W,7,SHIP_RED);P(g,uBox,SHIP_WHITE,W*.8,9,12,0,5.4,-L*.36);P(g,uCyl,MAT.dark,2.6,6,2.6,0,14,-L*.4);   // hull, bridge, funnel
+    for(let i=0;i<5;i++)for(let j=-1;j<=1;j+=2)P(g,uBox,CONT[(i*3+j+5)%5],W*.36,3+(i%2)*2.6,11,j*W*.21,5.4,-L*.18+i*12)}   // containers
+  else{shipHull(g,L,W,6,SHIP_HULL);P(g,uBox,SHIP_DECK,W*.6,6,26,0,4.4,-8);P(g,uBox,SHIP_DECK,W*.4,5,10,0,10.4,-4);P(g,uCyl,MAT.metal,.5,16,.5,0,15,-6);P(g,uCyl,SHIP_DECK,3,6,4,0,10,-20);   // superstructure, mast, funnel
+    if(kind=='frigate')P(g,uBox,MAT.olive,5,2.2,7,0,4.4,-38)}   // missile launcher at the stern
+  if(ty.aa){const hd=new T.Group();hd.position.set(0,kind=='patrol'?4.2:6.8,kind=='patrol'?6:L*.28);P(hd,uBox,SHIP_DECK,kind=='patrol'?2:4,1.6,kind=='patrol'?2:5,0,0,0);
+    const br=P(hd,uCyl,MAT.dark,.35,kind=='patrol'?3:7,.35,0,.8,0);br.rotation.x=Math.PI/2;g.add(hd);g.userData.head=hd}   // the turret that tracks you
+  g.traverse(o=>o.castShadow=true);g.position.set(x,0,z);g.rotation.y=hd;
+  Object.assign(g.userData,{ty,ship:true,rad:ty.rad,hp:ty.hp,hd,spd:ty.spd*(.85+Math.random()*.3),mk:new T.Object3D(),cd:3+Math.random()*4,range:1600+Math.random()*800,burst:0,shotAcc:0,wake:0,bob:Math.random()*6});
+  scene.add(g);ships.push(g);targets.push(g);return g}
+const openWater=(x,z,r)=>{if(H(x,z)>0)return false;for(let a=0;a<6.28;a+=.785)if(H(x+Math.cos(a)*r,z+Math.sin(a)*r)>0)return false;return true};
+function clearShips(){for(const g of ships){const j=targets.indexOf(g);if(j>=0)targets.splice(j,1);removeTarget(g)}ships.length=0}
+function updateShips(dt){const P=plane.position;
+  if((shipT-=dt)<=0&&!dead){shipT=2;const live=ships.filter(g=>!g.userData.sinking).length;
+    if(live<(mapId==='islands'?6:4))for(let k=0;k<4;k++){const a=Math.random()*6.28,d=1500+Math.random()*2200,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;
+      const r=Math.random(),kind=r<.4?'patrol':r<.72?'cargo':airEra()==='jet'?'frigate':'destroyer';
+      if(openWater(x,z,SHIPS[kind].len*1.6)&&openWater(x,z,SHIPS[kind].len*3)){makeShip(kind,x,z,Math.random()*6.28);break}}}
+  for(let i=ships.length-1;i>=0;i--){const g=ships[i],u=g.userData,L=u.ty.len;
+    if(u.sinking!=null){u.sinking+=dt;g.position.y-=(.6+u.sinking*.5)*dt;g.rotation.z+=.04*dt;g.rotation.x+=.03*dt;   // going down
+      if(Math.random()<dt*4){const sm=explode(g.position.clone().setY(Math.max(1,g.position.y+L*.1)),L*.25,0x444444,true);sm.material.opacity=.6}
+      if(u.sinking>9){removeTarget(g);ships.splice(i,1)}continue}
+    if(g.position.distanceTo(P)>6000){const j=targets.indexOf(g);if(j>=0)targets.splice(j,1);removeTarget(g);ships.splice(i,1);continue}
+    const look=Math.max(140,L*1.8),fx=Math.sin(u.hd),fz=Math.cos(u.hd),blocked=(a,d)=>H(g.position.x+Math.sin(u.hd+a)*d,g.position.z+Math.cos(u.hd+a)*d)>0;
+    if(blocked(0,look)||blocked(.35,look*.8)||blocked(-.35,look*.8)){const left=blocked(.8,look*.8),right=blocked(-.8,look*.8);u.hd+=(left&&!right?-1:right&&!left?1:(u.turn||1))*.45*dt;u.turn=u.turn||(Math.random()<.5?1:-1)}   // steer away from the shore
+    else{u.turn=0;u.hd+=Math.sin(gameMs/9000+u.bob)*.02*dt}   // gentle wander
+    const sp=blocked(0,L*.6)?u.spd*.2:u.spd;g.position.x+=Math.sin(u.hd)*sp*dt;g.position.z+=Math.cos(u.hd)*sp*dt;
+    u.bob+=dt;g.position.y=Math.sin(u.bob*1.3)*.25;g.rotation.set(Math.sin(u.bob*.9)*.012,u.hd,Math.sin(u.bob*1.1)*.02);
+    if((u.wake-=dt)<=0&&g.position.distanceTo(P)<2500){u.wake=.25;const w=explode(new V(g.position.x-fx*L*.48,.4,g.position.z-fz*L*.48),L*.09+2,0xf4f8fa,true);w.material.opacity=.55}}}   // foam wake
 function dropSites(t){if(t.sites)for(const g of t.sites){const i=targets.indexOf(g);if(i>=0){removeTarget(g);targets.splice(i,1)}}t.sites=null}
-function rebuildSites(){clearVehicles();targets.forEach(removeTarget);targets.length=0;for(const t of tiles.values())if(t.mesh){t.sites=null;buildSites(t)}}
+function rebuildSites(){clearVehicles();clearShips();targets.forEach(removeTarget);targets.length=0;for(const t of tiles.values())if(t.mesh){t.sites=null;buildSites(t)}}
 // ---- Hard mode: SAM sites, homing missiles, flares ----
 // A SAM site only fires when it is in front of you (within 35 degrees of the nose, inside its range),
 // so you always see the launch. Missiles climb, then home in on you, turning at a limited rate
@@ -1227,7 +1266,8 @@ function takePhoto(){if(dead||photoCd>0)return;photoCd=1.2;
     if(lineOfSight(ap,P)&&irClear(P,ap,99999))got.push(tg)}
   if(got.length)kill(got,got[0].position,'photo');else msg('PHOTO: NOTHING NEW IN SHOT')}
 function kill(hits,pos,src){const lines=[];let gain=0;
-  const destroy=tg=>{if(src==='photo'){tg.userData.photo=true;tg.userData.mk.visible=false;return}if(tg.userData.air){downAir(tg);return}if(tg.userData.veh){explode(tg.position.clone().setY(tg.position.y+3),30);removeVehicle(tg);return}explode(tg.position.clone().setY(tg.position.y+10),60);removeTarget(tg);targets.splice(targets.indexOf(tg),1);
+  const destroy=tg=>{if(src==='photo'){tg.userData.photo=true;tg.userData.mk.visible=false;return}if(tg.userData.air){downAir(tg);return}
+    if(tg.userData.ship){explode(tg.position.clone().setY(8),tg.userData.ty.len*.5);tg.userData.sinking=0;targets.splice(targets.indexOf(tg),1);return}   // ships sinkif(tg.userData.veh){explode(tg.position.clone().setY(tg.position.y+3),30);removeVehicle(tg);return}explode(tg.position.clone().setY(tg.position.y+10),60);removeTarget(tg);targets.splice(targets.indexOf(tg),1);
     if(tg.userData.site){deadSites.add(tg.userData.site);mpSend('kill',{s:tg.userData.site,n:lastIni})}};   // co-op: it goes for everyone
   const pts=tg=>Math.round(tg.userData.ty.pts*(tg.userData.raid?3:1)*(src==='photo'?.6:1));   // raiders count triple; a photo is worth 60%
   if(src==='missile'){for(const tg of hits){gain+=pts(tg);lines.push(`+${pts(tg)}  ${tg.userData.raid?'RAIDER x3, ':''}MISSILE: NO BONUSES`);sndScore(1);destroy(tg)}}
@@ -2053,7 +2093,7 @@ updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
   for(let i=targets.length-1;i>=0;i--){const tg=targets[i];tg.userData.mk.rotation.y+=2*dt;if(tg.userData.spin)tg.userData.spin.rotation.y+=1.2*dt;
   }
   const hoopDist=updateHoops(t/1000);
-  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateRaid(dt);updateZoneMsg(dt);drawAirBrackets();
+  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateShips(dt);updateRaid(dt);updateZoneMsg(dt);drawAirBrackets();
   if(!dead)gameMs+=dt*1000;if(gameMs-lastKill>COMBO)mult=1;for(let i=bonuses.length-1;i>=0;i--)if(bonuses[i].until<=gameMs)bonuses.splice(i,1);   // spree and bonuses run out
   const cl=Math.max(0,1-(gameMs-lastKill)/COMBO),bs=bonusSum(),tm=mult*(1+bs);
   if(!dead&&mode)rankUp(dt);   // Easy, Hard and Expert: one rank point per second you stay alive (none in Fun mode)
