@@ -1167,7 +1167,11 @@ function ufoExitSound(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillat
   o.connect(g).connect(master);o.start(t);o.stop(t+UFO_EXIT+.15);   // whoop!
   [1047,1319,1568,2093,2637,3136,4186].forEach((f,i)=>tone(f,.35,.1,'triangle',UFO_EXIT+i*.07));   // sparkly arpeggio
   setTimeout(()=>noiseHit(1.2,.18,9000,4000,'highpass'),UFO_EXIT*1000)}   // shimmer
+// Co-op: a crash is announced to the others as a number (never free text), which they turn into a line like "ABC HIT A TREE".
+const CRASH_WHY=[['SHOT DOWN','WAS SHOT DOWN'],['CAUGHT IN BLAST','WAS CAUGHT IN A BLAST'],['HIT A ZEPPELIN','HIT A ZEPPELIN'],['MID-AIR','HAD A MID-AIR COLLISION'],
+  ['OVERSPEED','BROKE UP: OVERSPEED'],['HIT A BUILDING','HIT A BUILDING'],['HIT A TREE','HIT A TREE'],['TIME UP','RAN OUT OF TIME'],['','CRASHED']];
 function crash(why,ufoExit){
+  if(!dead)mpSend('crash',{n:lastIni,r:CRASH_WHY.findIndex(([k])=>String(why).startsWith(k))});
   dead=1;document.getElementById('cT').innerHTML=why+'<br> <small>SCORE '+score+'</small>';
   document.getElementById('i').style.opacity=0;mult=1;msg(why);
   if(ufoExit){ufoLeaving=UFO_EXIT;boom=plane;ufoExitSound()}else{breakApart(cur.g,vel,why.startsWith('OVERSPEED')?18:28);plane.visible=false;boom=explode(plane.position,14)}   // the plane flies apart
@@ -1727,7 +1731,8 @@ async function mpConnect(name){
   MP.client=MP.client||createClient(SB_URL,SB_KEY);
   const ch=MP.client.channel(name,{config:{broadcast:{self:false},presence:{key:MP.id}}});
   ch.on('broadcast',{event:'st'},({payload})=>mpState(payload))
-    .on('broadcast',{event:'kill'},({payload})=>mpKill(payload.s,showIni(String(payload.n||'')),false))
+    .on('broadcast',{event:'kill'},({payload})=>mpKill(payload.s,peerIni(String(payload.n||'')),false))
+    .on('broadcast',{event:'crash'},({payload})=>mpCrash(payload))
     .on('broadcast',{event:'dead'},({payload})=>(payload.list||[]).forEach(s=>mpKill(s,null,true)))
     .on('presence',{event:'join'},({key})=>{if(key!==MP.id&&deadSites.size)mpSend('dead',{list:[...deadSites]})})   // tell newcomers what's already destroyed
     .on('presence',{event:'sync'},()=>{const st=ch.presenceState();MP.count=Object.keys(st).length;for(const id of [...MP.peers.keys()])if(!st[id])mpDrop(id);updateMpUi()});
@@ -1752,6 +1757,8 @@ function mpState(p){if(!p||p.f===MP.id||!CRAFT[p.c])return;let pe=MP.peers.get(p
   if(!pe){pe={c:null,g:null,parts:null};MP.peers.set(p.f,pe)}
   if(pe.c!==p.c){if(pe.g)scene.remove(pe.g);const b=CRAFT[p.c].build(),g=new T.Group();g.add(b.g);b.g.traverse(o=>o.castShadow=true);scene.add(g);pe.g=g;pe.parts=b;pe.c=p.c;pe.fresh=true}
   pe.tp=new V(...p.p);pe.tq=new T.Quaternion(...p.q);pe.tv=new V(...p.v);pe.t=performance.now();pe.dead=!!p.d;pe.n=showIni(p.n||'???');pe.s=+p.s||0}
+const peerIni=n=>/^[A-Z]{3}$/.test(n)?showIni(n):'A PLAYER';   // (only ever show 3 capital letters from another player)
+function mpCrash(p){if(dead||!p)return;const w=CRASH_WHY[p.r|0]||CRASH_WHY[CRASH_WHY.length-1];msg(peerIni(String(p.n))+' '+w[1]);tone(330,.15,.08,'triangle');tone(220,.25,.08,'triangle',.15)}
 function mpDrop(id){const pe=MP.peers.get(id);if(pe&&pe.g)scene.remove(pe.g);MP.peers.delete(id)}
 function mpKill(siteId,who,quiet){deadSites.add(siteId);const tg=targets.find(t=>t.userData.site===siteId);if(!tg)return;
   if(!quiet){explode(tg.position.clone().setY(tg.position.y+10),60);if(who)msg(who+' DESTROYED A '+tg.userData.ty.name)}
