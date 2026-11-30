@@ -1431,7 +1431,7 @@ function throwFlares(pos,v){const made=[];
   noiseHit(.4,.25*Math.min(1,600/Math.max(1,cam.position.distanceTo(pos))),4000,1500,'highpass');return made}
 function dropFlares(){
   if(!mode||flareCd>0)return;if(flaresLeft<=0){msg('FLARES RELOADING');return}flaresLeft--;flareCd=1;
-  const made=throwFlares(plane.position,vel);
+  const made=throwFlares(plane.position,vel);if(combat)mpSend('flare',{f:MP.id});
   // Each missile chasing you goes for a flare. Fired too early (missile still over FLARE_EARLY away), the seeker sees the
   // flare fall away from you and re-locks about a second later, if you are still in front of it.
   missiles.forEach((o,i)=>{const d=o.position.distanceTo(plane.position);if(o.userData.tgt===plane&&d>40){o.userData.tgt=made[i%4];
@@ -1673,6 +1673,7 @@ function detonate(p,ty){const R=ty.R,water=groundAt(p.x,p.z)<1&&p.y<3;
   bombBoom(p,R);
   const hits=targets.filter(tg=>Math.hypot(tg.position.x-p.x,tg.position.z-p.z)<R+tg.userData.rad&&Math.abs(tg.position.y-p.y)<R+tg.userData.ty.ht);
   if(hits.length)kill(hits,p);
+  for(const g of rivals()){const d=g.position.distanceTo(p);if(d<R*1.4)mpSend('hit',{to:g.userData.id,f:MP.id,n:lastIni,d:Math.round(20*(1-d/(R*1.4))*10)/10})}   // combat: a rival flying low through the blast
   const ix=Math.floor(p.x/TILE),iz=Math.floor(p.z/TILE);let flat=0;   // buildings in the blast are flattened (and cost points)
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const t=tiles.get((ix+dx)+','+(iz+dz));if(!t||!t.bld||!t.townMeshes)continue;
     t.bld.forEach((b,n)=>{if(b.hp>0&&Math.hypot(b.x-p.x,b.z-p.z)<R+Math.max(b.w,b.d)/2&&p.y<b.y+b.h+R){b.hp=0;setBld(t,n);explode(new V(b.x,b.y+b.h/2,b.z),20,0xff7722,true);flat++}})}
@@ -1877,7 +1878,9 @@ function armMsl(){if(!craft||!cur)return;mslSt=(craft.msl?craft.msl.rails:[]).ma
 function seekTone(st){if(!AC)return;if(!seekOsc){seekOsc=AC.createOscillator();seekOsc.type='triangle';seekG=AC.createGain();seekG.gain.value=0;seekOsc.connect(seekG).connect(master);seekOsc.start()}
   const tt=AC.currentTime;seekG.gain.setTargetAtTime(st?.05:0,tt,.03);if(st)seekOsc.frequency.setTargetAtTime(st==2?1250:330+40*Math.sin(tt*25),tt,.02)}   // growl, then lock tone
 // Anything can be locked: enemy aircraft and every kind of ground target. Ground targets are aimed at their middle.
-const tgtAlive=a=>a.userData.air?airs.includes(a)&&!a.userData.down:targets.includes(a);
+const rivalOk=a=>{const pe=combat&&MP.on&&MP.peers.get(a.userData.id);return !!pe&&pe.g===a&&!pe.dead&&!pe.z};   // combat: another player who can be hit
+const rivals=()=>combat&&MP.on?[...MP.peers.values()].map(pe=>pe.g).filter(g=>g&&rivalOk(g)):[];
+const tgtAlive=a=>a.userData.rival?rivalOk(a):a.userData.air?airs.includes(a)&&!a.userData.down:targets.includes(a);
 const aimPoint=a=>a.userData.air?a.position.clone():a.position.clone().setY(a.position.y+a.userData.ty.ht*.4);
 function updateSeeker(dt){mslCd-=dt;
   const regenT=mode===2?MSL_REGEN_EXPERT:MSL_REGEN,emp=mslSt.findIndex(s=>!s.ok);   // one missile comes back at a time, every regenT s
@@ -1885,7 +1888,7 @@ function updateSeeker(dt){mslCd-=dt;
   if(dead||!craft.msl||!mslReady()){lockTgt=null;lockT=0;seekTone(0);return}
   const P=plane.position,f=new V(0,0,-1).applyQuaternion(plane.quaternion),angTo=a=>aimPoint(a).sub(P).angleTo(f);
   if(lockTgt&&(!tgtAlive(lockTgt)||angTo(lockTgt)>LOCK_CONE*1.5||aimPoint(lockTgt).distanceTo(P)>LOCK_RANGE*1.15||!lineOfSight(aimPoint(lockTgt),P)||!irClear(P,aimPoint(lockTgt),LOCK_RANGE*1.15))){lockTgt=null;lockT=0}   // hills, cloud and rain block the seeker
-  if(!lockTgt){let best=null,ba=LOCK_CONE;for(const a of [...airs,...targets])if(!a.userData.ty.civ&&tgtAlive(a)&&aimPoint(a).distanceTo(P)<LOCK_RANGE){   // (never locks onto civilians)
+  if(!lockTgt){let best=null,ba=LOCK_CONE;for(const a of [...airs,...targets,...rivals()])if(!a.userData.ty.civ&&tgtAlive(a)&&aimPoint(a).distanceTo(P)<LOCK_RANGE){   // (never locks onto civilians)
     const an=angTo(a);if(an<ba&&lineOfSight(aimPoint(a),P)&&irClear(P,aimPoint(a),LOCK_RANGE)){ba=an;best=a}}
     if(best){lockTgt=best;lockT=0}}
   if(lockTgt)lockT=Math.min(LOCK_TIME,lockT+dt);
@@ -1896,7 +1899,7 @@ function fireMissile(){if(dead||!craft.msl||mslCd>0)return;const i=mslSt.findInd
   mslCd=.4;mslSt[i].ok=0;
   plane.updateMatrixWorld();const m=makeAim(),rm=cur.mslMeshes[i];rm.getWorldPosition(m.position);m.quaternion.copy(plane.quaternion);rm.visible=false;
   const f=new V(0,0,-1).applyQuaternion(plane.quaternion);
-  m.userData={v:vel.clone().addScaledVector(f,25),tgt:lk?lockTgt:null,t:9,puff:0};scene.add(m);pmissiles.push(m);
+  m.userData={v:vel.clone().addScaledVector(f,25),tgt:lk?lockTgt:null,t:9,puff:0};scene.add(m);pmissiles.push(m);if(lk&&lockTgt.userData.rival)mpSend('mslwarn',{to:lockTgt.userData.id,n:lastIni});
   noiseHit(.9,.35,600,2600,'bandpass');tone(140,.5,.12,'sawtooth');msg(lk?'FOX TWO':'FOX TWO (NO LOCK: UNGUIDED)');   // launch whoosh
 }
 function updatePMissiles(dt){
@@ -1919,11 +1922,13 @@ function updatePMissiles(dt){
     for(let k=0;k<ns&&!boom;k++){m.position.addScaledVector(u.v,dt/ns);
       if(m.position.y<groundAt(m.position.x,m.position.z)){boom=true;if(tg&&!tg.userData.air&&Math.hypot(tg.position.x-m.position.x,tg.position.z-m.position.z)<hitR(tg))hit=tg;break}
       if(tg&&!tg.userData.air&&hitsTarget(tg,m.position)){boom=true;hit=tg;break}   // ground target
-      for(const a of airs)if(!a.userData.down&&(airHit(a,m.position)||a.position.distanceTo(m.position)<(a.userData.ty.r||10)+4)){boom=true;hit=a;break}}   // proximity fuse
+      for(const a of airs)if(!a.userData.down&&(airHit(a,m.position)||a.position.distanceTo(m.position)<(a.userData.ty.r||10)+4)){boom=true;hit=a;break}   // proximity fuse
+      if(!boom)for(const g of rivals())if(g.position.distanceTo(m.position)<16){boom=true;hit=g;break}}   // combat: another player
     m.lookAt(airLocal.copy(m.position).sub(u.v));
     if((u.puff-=dt)<0){u.puff=.03;const p=explode(m.position,4,0xeeeeee,true);p.material.opacity=.5}   // smoke trail
     if(boom){explode(m.position,hit?25:12,0xff7722,!hit);scene.remove(m);pmissiles.splice(i,1);
-      if(hit&&hit.userData.ty.big){hit.userData.hurt=true;explode(hit.position,45,0xff7722,true);if((hit.userData.hp-=15)<=0)kill([hit],m.position,'missile');else msg('SUPER ZEPPELIN HIT: '+Math.ceil(hit.userData.hp/hit.userData.ty.hp*100)+'% LEFT')}   // armoured: a missile is a quarter of it
+      if(hit&&hit.userData.rival){mpSend('hit',{to:hit.userData.id,f:MP.id,n:lastIni,d:15});msg('MISSILE HIT '+(MP.peers.get(hit.userData.id)||{}).n+'!')}   // 60% of their hull
+      else if(hit&&hit.userData.ty.big){hit.userData.hurt=true;explode(hit.position,45,0xff7722,true);if((hit.userData.hp-=15)<=0)kill([hit],m.position,'missile');else msg('SUPER ZEPPELIN HIT: '+Math.ceil(hit.userData.hp/hit.userData.ty.hp*100)+'% LEFT')}   // armoured: a missile is a quarter of it
       else if(hit&&hit.userData.ty.zep&&!hit.userData.hurt){hit.userData.hurt=true;hit.userData.mslHit=true;explode(hit.position,45,0xff7722,true);msg('ZEPPELIN HIT!\nFINISH IT OFF WITH ANY WEAPON')}   // a zeppelin takes a missile plus any other hit
       else if(hit)kill([hit],m.position,'missile')}}}
 // ---- UFO laser (hold fire): an instant beam from the front rim, up to LASER_RANGE. It burns whatever it touches first:
@@ -2012,6 +2017,8 @@ async function mpConnect(name){
     .on('broadcast',{event:'dmg'},({payload})=>mpDmg(payload))
     .on('broadcast',{event:'hit'},({payload})=>pvpHit(payload))
     .on('broadcast',{event:'downed'},({payload})=>pvpDowned(payload))
+    .on('broadcast',{event:'mslwarn'},({payload})=>pvpWarn(payload))
+    .on('broadcast',{event:'flare'},({payload})=>pvpFlare(payload))
     .on('broadcast',{event:'crash'},({payload})=>mpCrash(payload))
     .on('broadcast',{event:'dead'},({payload})=>(payload.list||[]).forEach(s=>mpKill(s,null,true)))
     .on('presence',{event:'join'},({key})=>{if(key!==MP.id&&deadSites.size)mpSend('dead',{list:[...deadSites]})})   // tell newcomers what's already destroyed
@@ -2037,6 +2044,9 @@ function pvpHit(p){if(!combat||!p||p.to!==MP.id||dead||paused||mpGrace>0)return;
   hull-=d*PVP_K*dmgK();beep(1600,.08,.12);noiseHit(.15,.25,3000,800,'bandpass');explode(plane.position,4,AA_HIT,true);
   if(hull<=0){hull=0;mpSend('downed',{to:String(p.f||''),n:lastIni});crash('SHOT DOWN BY '+peerIni(String(p.n)))}}
 function pvpDowned(p){if(!combat||!p||p.to!==MP.id)return;const g=noPts()?0:PVP_PTS;score+=g;rankUp(10);msg(`+${g}  YOU SHOT DOWN ${peerIni(String(p.n))}!`);sndScore(3)}
+function pvpWarn(p){if(!combat||!p||p.to!==MP.id||dead)return;msg('MISSILE FROM '+peerIni(String(p.n))+'!\nTURN HARD OR FLARE (R)');beep(1200,.3,.15)}
+function pvpFlare(p){if(!combat||!p)return;const pe=MP.peers.get(String(p.f));if(!pe||!pe.g)return;   // a rival threw flares: each of our missiles chasing them within 900 m is decoyed 6 times in 10
+  for(const m of pmissiles){const u=m.userData;if(u.tgt===pe.g&&m.position.distanceTo(pe.g.position)<900&&!u.rivalFlare){u.rivalFlare=true;if(Math.random()<.6){u.tgt=null;msg('RIVAL FLARES: MISSILE DECOYED')}}}}
 function mpSend(ev,p){if(MP.ch)MP.ch.send({type:'broadcast',event:ev,payload:p}).catch(()=>{})}
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000;
 function mpTick(dt){if(!MP.ch)return;pvpFlush(dt);MP.sendT-=dt;if(MP.sendT>0)return;MP.sendT=dead||paused?1:1/MP_HZ;   // 8 updates a second while flying, 1 a second on the menu or paused
@@ -2052,8 +2062,8 @@ function mpDmg(p){if(!p||!Array.isArray(p.l))return;for(const e of p.l.slice(0,4
   const t=targets.find(t=>t.userData.site===e[0]);if(!t)continue;const u=t.userData,h=Math.max(.01,f)*u.ty.hp;if(h<u.hp){u.hp=h;u.sentHp=h}}}   // (never kills: kills come separately)
 function mpState(p){if(!p||p.f===MP.id||!CRAFT[p.c])return;let pe=MP.peers.get(p.f);
   if(!pe){pe={c:null,g:null,parts:null};MP.peers.set(p.f,pe)}
-  if(pe.c!==p.c){if(pe.g)scene.remove(pe.g);const b=CRAFT[p.c].build(),g=new T.Group();g.add(b.g);b.g.traverse(o=>o.castShadow=true);scene.add(g);pe.g=g;pe.parts=b;pe.c=p.c;pe.fresh=true}
-  pe.tp=new V(...p.p);pe.tq=new T.Quaternion(...p.q);pe.tv=new V(...p.v);pe.t=performance.now();pe.dead=!!p.d;pe.z=!!p.z;pe.n=showIni(p.n||'???');pe.s=+p.s||0}
+  if(pe.c!==p.c){if(pe.g)scene.remove(pe.g);const b=CRAFT[p.c].build(),g=new T.Group();g.userData={air:true,rival:true,id:p.f,ty:{name:'RIVAL',r:10,ht:4},v:new V()};g.add(b.g);b.g.traverse(o=>o.castShadow=true);scene.add(g);pe.g=g;pe.parts=b;pe.c=p.c;pe.fresh=true}
+  pe.tp=new V(...p.p);pe.tq=new T.Quaternion(...p.q);pe.tv=new V(...p.v);if(pe.g)pe.g.userData.v.copy(pe.tv);pe.t=performance.now();pe.dead=!!p.d;pe.z=!!p.z;pe.n=showIni(p.n||'???');pe.s=+p.s||0}
 const peerIni=n=>/^[A-Z]{3}$/.test(n)?showIni(n):'A PLAYER';   // (only ever show 3 capital letters from another player)
 function mpCrash(p){if(dead||!p)return;const w=CRASH_WHY[p.r|0]||CRASH_WHY[CRASH_WHY.length-1];msg(peerIni(String(p.n))+' '+w[1]);tone(330,.15,.08,'triangle');tone(220,.25,.08,'triangle',.15)}
 function mpDrop(id){const pe=MP.peers.get(id);if(pe&&pe.g)scene.remove(pe.g);MP.peers.delete(id)}
