@@ -54,7 +54,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
   - **Hard:** SAM sites, AA guns, hull damage and flares.
   - **Expert:** Hard plus real ammunition loads, which trickle back while you aren't firing and refill at golden hoops, and only 6 flares (one back every 30 s). You also need fuel: a full tank lasts about 3 minutes at full throttle (longer at lower power); golden hoops refill it, and with an empty tank the engine dies.
 - Roll stability like the real aircraft when you let go of roll: the A-10 and Spitfire ease back towards wings-level, the F-22 holds whatever bank you set, the Camel and Wright Flyer slowly roll further over (they were unstable), and the UFO levels itself.
-- Keyboard controls on desktop and twin thumb-pad touch controls on phones and tablets. Phones and tablets can also steer by tilting (Tilt steering on the menu): turn the device like a steering wheel to roll, tip the top edge away to dive and towards you to climb. The angle you hold it at when you take off counts as level, and RE-CENTRE resets it in flight. The left pad still works for yaw.
+- Keyboard controls on desktop and twin thumb-pad touch controls on phones and tablets.
 - An optional red-green colour-blind palette ("Colours for Sam").
 
 ## Controls (keyboard)
