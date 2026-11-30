@@ -168,8 +168,10 @@ function groundCol(h,x,z,slope){const st=cbMode?stopsCB:stopsN;
     col.multiplyScalar((.8+.4*vn(x/180+11,z/180+11))*(.9+.2*hs(x*.37,z*.53)))}   // light/dark patches + a per-corner shade
   return col}
 // Height of the drawn ground surface at any point (matches the triangles exactly, unlike raw H).
-function groundAt(x,z){const gx=Math.floor(x/CS),gz=Math.floor(z/CS),fx=x/CS-gx,fz=z/CS-gz,x0=gx*CS,z0=gz*CS;
-  const h00=H(x0,z0),h10=H(x0+CS,z0),h01=H(x0,z0+CS),h11=H(x0+CS,z0+CS);
+// Heights at the ground-grid corners are remembered (H is many layers of noise, and groundAt is asked a lot).
+const gH=new Map();function Hg(gx,gz){const key=gx*1048576+gz;let v=gH.get(key);if(v===undefined){if(gH.size>80000)gH.clear();v=H(gx*CS,gz*CS);gH.set(key,v)}return v}
+function groundAt(x,z){const gx=Math.floor(x/CS),gz=Math.floor(z/CS),fx=x/CS-gx,fz=z/CS-gz;
+  const h00=Hg(gx,gz),h10=Hg(gx+1,gz),h01=Hg(gx,gz+1),h11=Hg(gx+1,gz+1);
   return fx+fz<=1?h00+(h10-h00)*fx+(h01-h00)*fz:h11+(h01-h11)*(1-fx)+(h10-h11)*(1-fz)}
 function buildGround(t){
   const N1=TC+1,hh=new Float32Array(N1*N1),x0=t.ix*TILE,z0=t.iz*TILE;
@@ -246,20 +248,28 @@ function buildTrees(t){
 }
 function disposeTrees(t){if(t.treeMeshes){for(const im of t.treeMeshes){scene.remove(im);im.dispose()}}t.treeMeshes=null;t.trees=null}
 const tileDist=t=>Math.max(Math.abs(t.ix-tileX),Math.abs(t.iz-tileZ));
-function updateTiles(px,pz,all){
-  const ix=Math.floor(px/TILE),iz=Math.floor(pz/TILE);
-  if(ix!==tileX||iz!==tileZ){tileX=ix;tileZ=iz;
+// Streaming: the tiles are centred a little AHEAD of the plane (where it will be in ~1.5 s), so at Mach speeds the ground
+// ahead is built before you get there. Building works to a time budget (~4 ms a frame, ground and trees as separate
+// jobs) instead of a fixed number of tiles, so a heavy tile (a city) never lands in the same frame as two more.
+// Flying very fast, trees are only grown on the nearer tiles (you can't see them at that speed anyway).
+let treeV=TREEV;
+function updateTiles(px,pz,all,vx=0,vz=0){
+  const hv=Math.hypot(vx,vz),ld=Math.min(1.5,900/Math.max(hv,1));px+=vx*ld;pz+=vz*ld;
+  const tv=hv>250?2:TREEV,ix=Math.floor(px/TILE),iz=Math.floor(pz/TILE);
+  if(ix!==tileX||iz!==tileZ||tv!==treeV){tileX=ix;tileZ=iz;treeV=tv;
     for(const [key,t] of tiles){const d=tileDist(t);
       if(d>VIEW+1){if(t.mesh){scene.remove(t.mesh);t.mesh.geometry.dispose()}disposeTrees(t);disposeExtras(t);tiles.delete(key)}
-      else if(d>TREEV+1&&t.trees)disposeTrees(t)}
+      else if(d>treeV+1&&t.trees)disposeTrees(t)}
     for(let dz=-VIEW;dz<=VIEW;dz++)for(let dx=-VIEW;dx<=VIEW;dx++){const key=(ix+dx)+','+(iz+dz);let t=tiles.get(key);
       if(!t){t={ix:ix+dx,iz:iz+dz,mesh:null,trees:null,treeMeshes:null,dirty:true};tiles.set(key,t)}
-      if((t.dirty||(tileDist(t)<=TREEV&&!t.trees))&&!queue.includes(t))queue.push(t)}
+      if((t.dirty||(tileDist(t)<=treeV&&!t.trees))&&!queue.includes(t))queue.push(t)}
     queue.sort((a,b)=>tileDist(a)-tileDist(b));
   }
-  for(let n=all?1e9:3;queue.length&&n>0;n--){const t=queue.shift();if(!tiles.has(t.ix+','+t.iz))continue;
-    if(t.dirty){buildGround(t);t.dirty=false}
-    if(tileDist(t)<=TREEV&&!t.trees)buildTrees(t)}
+  const t0=performance.now();let n=0;
+  while(queue.length&&(all||n===0||performance.now()-t0<4)){const t=queue[0];n++;
+    if(!tiles.has(t.ix+','+t.iz)){queue.shift();continue}
+    if(t.dirty){buildGround(t);t.dirty=false;if(tileDist(t)<=treeV&&!t.trees)continue}   // its trees are the next job
+    queue.shift();if(tileDist(t)<=treeV&&!t.trees)buildTrees(t)}
 }
 function recolourTiles(){for(const t of tiles.values()){t.dirty=true;disposeTrees(t);if(!queue.includes(t))queue.push(t)}queue.sort((a,b)=>tileDist(a)-tileDist(b))}
 // ---- Towns: clusters of buildings in many tiles (and 1 in 4 is a bigger city), on fairly gentle grassland. White / cream /
@@ -291,14 +301,16 @@ function townFor(ix,iz){
 // just their biggest buildings (see townLOD).
 const tankGeo=new T.CylinderGeometry(.5,.5,1,12).translate(0,.5,0),chimGeo=new T.CylinderGeometry(.32,.5,1,8).translate(0,.5,0);
 const IND_WALLS=[0xc9ccc8,0xa9b2b8,0x8f9aa3,0xb8a48a],TANK_COL=[0xe4e4dc,0xd8d8cc,0xc8ccd0],CHIM_COL=[0x8f5a48,0xb0aca4];
+const LOT4=[[-9,-9],[9,-9],[-9,9],[9,9]];
 function buildSprawl(t){const x0=t.ix*TILE,z0=t.iz*TILE,S=24,N=TILE/S;roadsNear(t.ix,t.iz,ROAD_REACH);
   const sites=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)sites.push(...sitePlan(t.ix+a,t.iz+b));
   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const gi=t.ix*N+i,gj=t.iz*N+j;if(gi%4==0||gj%4==0)continue;
     const sd=hs(gi*.37+1,gj*.91+2);if(sd<.08)continue;const x=x0+(i+.5)*S,z=z0+(j+.5)*S;
-    const ind=vn(x/1600+500,z/1600+500)>.68,dtn=vn(x/2200+700,z/2200+700);
+    if(onRoad(x,z)||sites.some(sp=>Math.abs(sp.x-x)<75&&Math.abs(sp.z-z)<75&&Math.hypot(sp.x-x,sp.z-z)<75))continue;   // cheap checks first
+    const ind=vn(x/1600+500,z/1600+500)>.68;
     if(!ind&&MAP.woods(x,z)>0)continue;   // parks
-    let lo=1e9,hi=-1e9;for(const [a,b] of [[-9,-9],[9,-9],[-9,9],[9,9]]){const h=groundAt(x+a,z+b);lo=Math.min(lo,h);hi=Math.max(hi,h)}
-    if(lo<2||hi-lo>6||onRoad(x,z)||sites.some(sp=>Math.hypot(sp.x-x,sp.z-z)<75))continue;
+    let lo=1e9,hi=-1e9;for(const [a,b] of LOT4){const h=groundAt(x+a,z+b);lo=Math.min(lo,h);hi=Math.max(hi,h)}
+    if(lo<2||hi-lo>6)continue;const dtn=vn(x/2200+700,z/2200+700);
     const r=hs(gi+.5,gj+7.5),r2=hs(gi+3.3,gj+1.1);let b;
     if(ind){if(r<.4){const w=10+sd*8;b={k:1,w,d:w,h:7+r2*8,wc:TANK_COL[(sd*7|0)%3]}}
       else if(r<.52)b={k:2,w:3,d:3,h:35+r2*35,wc:CHIM_COL[(sd*5|0)%2],chim:true};
@@ -1226,7 +1238,7 @@ function roadFor(ix,iz){const key=ix+','+iz;if(roadCache.has(key))return roadCac
     if(best){const ux=(best.x-tw.cx)/bd,uz=(best.z-tw.cz)/bd,pts=roadPath(tw.cx+ux*(tw.r+12),tw.cz+uz*(tw.r+12),best.x-ux*32,best.z-uz*32);
       if(pts)road=makeRoad(pts,key,tw)}}
   roadCache.set(key,road);
-  if(roadCache.size>300){for(const [k_,r_] of roadCache){const [a_,b_]=k_.split(',').map(Number);if(Math.max(Math.abs(a_-tileX),Math.abs(b_-tileZ))>9)roadCache.delete(k_)}   // forget roads far behind
+  if(roadCache.size>500){for(const [k_,r_] of roadCache){const [a_,b_]=k_.split(',').map(Number);if(Math.max(Math.abs(a_-tileX),Math.abs(b_-tileZ))>8)roadCache.delete(k_)}   // forget roads far behind (keeps 17 x 17 = 289, well under the limit, so this runs rarely)
     roadCells.clear();for(const r_ of roadCache.values())if(r_)markRoad(r_)}
   return road}
 function makeRoad(pts,key,tw){
@@ -2283,7 +2295,7 @@ setCraft(savedCraft==='ufo'?'a10':savedCraft);   // (the UFO is off the menu)
 function applyMapLook(){FOG0.col.set(MAP.fog);scene.fog.color.set(MAP.fog);hemi.color.set(MAP.sky);hemi.groundColor.set(MAP.gnd);r.setClearColor(MAP.fog);
   document.querySelectorAll('#mapBtns button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mapId))}
 function setMap(id){if(!MAPS[id]||id===mapId){applyMapLook();return}
-  mapId=id;MAP=MAPS[id];H=MAP.H;try{localStorage.setItem('samToAirMap',id)}catch(e){}
+  mapId=id;MAP=MAPS[id];H=MAP.H;gH.clear();try{localStorage.setItem('samToAirMap',id)}catch(e){}
   stopsN=MAP.stops(false);stopsCB=MAP.stops(true);
   clearVehicles();if(raid)endRaid('');for(const t of tiles.values()){if(t.mesh){scene.remove(t.mesh);t.mesh.geometry.dispose()}disposeTrees(t);disposeExtras(t)}
   tiles.clear();queue.length=0;roadCache.clear();roadCells.clear();deadSites.clear();tileX=tileZ=NaN;
@@ -2357,7 +2369,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
 (function loop(t){
   if(paused){const pdt=Math.min((t-last)/1000,.05);last=t;mpTick(pdt);mpUpdate(pdt);r.render(scene,cam);requestAnimationFrame(loop);return}   // paused: the world stands still (but co-op keeps telling the others, and shows them)
   const dt=Math.min((t-last)/1000,.05);last=t;
-  updateTiles(plane.position.x,plane.position.z);
+  updateTiles(plane.position.x,plane.position.z,false,dead?0:vel.x,dead?0:vel.z);
   if(!dead){
     const spd=vel.length(),auth=craft.vtol&&fl>.5?1:stalled?.15:Math.min(1,spd/(1.3*STALL_KT/KT));   // controls go mushy when slow
     // surfaces move toward the stick, and the plane turns by how far they are deflected
