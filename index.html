@@ -827,7 +827,7 @@ const CRAFT={
          guns:[],converge:0,heatT:99,hullHit:14,gunHz:0,engHz:42,engWave:'sawtooth',dial:700,stealth:.3,internal:1,
          bombs:[['gbu27',-.7,-.3,.5,0],['gbu27',.7,-.3,.5,0]]},   // no gun or missiles, like the real one: two 2,000 lb guided bombs inside
   sr71:{name:'SR-71 BLACKBIRD',build:buildSR71,stall:160,flapStall:160,vmax:1200,vne:1350,thrust:12,gmax:3.5,pitch:.9,roll:1.3,yaw:.4,spool:.9,flaps:0,brakes:0,
-         guns:[],camera:true,converge:0,heatT:99,hullHit:10,gunHz:0,engHz:38,engWave:'sawtooth',dial:1500,stealth:.75,bombs:[]},   // unarmed: Mach 3, but it turns like a train
+         guns:[],camera:true,converge:0,heatT:99,hullHit:10,gunHz:0,engHz:38,engWave:'sawtooth',dial:1500,stealth:.2,seen:.2,bombs:[]},   // unarmed: Mach 3, but it turns like a train; hardly ever shot at
   b17:{name:'B-17 FLYING FORTRESS',build:buildB17,stall:80,flapStall:68,vmax:250,vne:300,thrust:2.4,gmax:3,pitch:.6,roll:.7,yaw:.35,spool:2.5,flaps:1,brakes:0,
          guns:[{rate:22,bspd:870,dmg:.22,life:1.3,tracer:'mg',snd:'browning',rounds:1000,per:1,label:'.50'}],converge:0,heatT:7,hullHit:6,gunHz:0,engHz:40,engWave:'square',dial:350,internal:1,gunnerAI:1,
          bombs:[-.35,.35].flatMap(x=>[-3.5,-2.5,-1.5,-.5,.5,1.5].map(z=>['gp500',x,-.9,z,0]))},   // twelve 500 lb bombs in the bay; gunners defend it
@@ -1770,7 +1770,7 @@ function airShoot(a,from){const P=plane.position,d=from.distanceTo(P),tp=P.clone
 function downAir(a){const u=a.userData;u.down=true;explode(a.position,u.ty.zep?50:20);u.spinR=(Math.random()-.5)*3;
   const all=[];a.traverse(o=>{if(o.isMesh&&o.visible&&o!==u.mk)all.push(o)});all.sort(()=>Math.random()-.5);const ms=all.slice(0,Math.max(2,Math.round(all.length*.35)));breakMeshes(ms,a.position.clone(),u.v,u.ty.zep?12:20);ms.forEach(m=>m.visible=false)}   // pieces tear off; the rest falls burning
 // Stealth: radar can't find you, so AA guns open up only once they can see you, and fighters spot you nearer (by eye)
-const seenK=()=>craft.stealth?Math.max(.45,craft.stealth):1;
+const seenK=()=>craft.seen||(craft.stealth?Math.max(.45,craft.stealth):1);
 function updateAir(dt){const P=plane.position;
   for(let i=airs.length-1;i>=0;i--){const a=airs[i],u=a.userData,ty=u.ty;
     if(u.down){   // going down in flames
