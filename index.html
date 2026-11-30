@@ -970,7 +970,7 @@ function reset(m,cont){
   plane.updateMatrixWorld();cam.position.copy(plane.localToWorld(camT.copy(cur.cam)));cam.quaternion.copy(plane.quaternion)}
 // Sound: all synthesised with Web Audio (no files). Starts on the first key press, since
 // browsers only allow audio after the player interacts.
-let AC=null,master,NB,eng,engG,windG,rainG,laserG,ufoG,ufoA,ufoB,beepG,gunG,gunOsc,sirenG,sirenOsc;
+let sirenLv=0,AC=null,master,NB,eng,engG,windG,rainG,laserG,ufoG,ufoA,ufoB,beepG,gunG,gunOsc,sirenG,sirenOsc;
 // iPad / iPhone: Safari only lets sound start from a tap that has ended (touchend / click, not touchstart), and it
 // treats web audio as "ambient", which the mute switch / silent mode silences. So: ask for the "playback" audio
 // session (Safari 16.4+), unlock with a silent sound on the first real tap, and resume whenever iOS has paused it
@@ -997,7 +997,12 @@ function initAudio(){
     lf.type='bandpass';lf.frequency.value=900;lf.Q.value=3;lfo.frequency.value=13;lfg.gain.value=70;lfo.connect(lfg).connect(lo.frequency);lo.connect(lf).connect(laserG).connect(master);lo.start();lfo.start()}   // laser hum
   rainG=AC.createGain();rainG.gain.value=0;rn.connect(rh).connect(rainG).connect(master);rn.start(.37);   // rain hiss
   const b=AC.createOscillator();b.type='square';b.frequency.value=880;beepG=AC.createGain();beepG.gain.value=0;b.connect(beepG).connect(master);b.start(); // warning beep
-  sirenG=AC.createGain();sirenG.gain.value=0;sirenOsc=AC.createOscillator();sirenOsc.type='sawtooth';{const sf=AC.createBiquadFilter();sf.type='bandpass';sf.frequency.value=900;sf.Q.value=1.5;sirenOsc.connect(sf).connect(sirenG).connect(master)}sirenOsc.start();   // Stuka dive siren
+  sirenG=AC.createGain();sirenG.gain.value=0;sirenOsc=AC.createOscillator();sirenOsc.type='sawtooth';   // Stuka dive siren ('Jericho trumpet'):
+  {const o2=AC.createOscillator(),g2=AC.createGain(),sf=AC.createBiquadFilter(),lfo=AC.createOscillator(),lg=AC.createGain();   // a wind-driven siren: two
+    o2.type='square';g2.gain.value=.5;sf.type='bandpass';sf.frequency.value=1100;sf.Q.value=.9;lfo.frequency.value=5.5;lg.gain.value=14;   // slightly out-of-tune
+    sirenOsc.connect(sf);o2.connect(g2).connect(sf);sf.connect(sirenG).connect(master);lfo.connect(lg);lg.connect(sirenOsc.frequency);lg.connect(o2.frequency);   // tones with a wobble
+    sirenOsc.o2=o2;o2.start();lfo.start()}sirenOsc.start();
+  setupFlyby();
   gunG=AC.createGain();gunG.gain.value=0;gunG.connect(master);                                               // gatling "brrrt":
   gunOsc=AC.createOscillator();const go=gunOsc;go.type='sawtooth';go.frequency.value=craft.gunHz||65;const gl=AC.createBiquadFilter();gl.type='lowpass';gl.frequency.value=900;go.connect(gl).connect(gunG);go.start();
   const gn=AC.createBufferSource();gn.buffer=NB;gn.loop=true;const gb=AC.createBiquadFilter();gb.type='bandpass';gb.frequency.value=1600;gn.connect(gb).connect(gunG);gn.start();
@@ -1014,6 +1019,30 @@ function tone(freq,dur,vol,type,delay=0){if(!AC)return;const o=AC.createOscillat
 // thump that drops in pitch, a long low rumble, debris crackles for big ones, all through a soft saturator, a compressor
 // (so a string of blasts doesn't clip) and a short echo-y reverb. Far-off blasts arrive a moment later, sound duller and
 // quieter, and are panned left or right to where they are.
+// ---- Fly-by sounds: the three nearest enemy aircraft within 700 m each get a voice (piston drone, jet roar and whine,
+// or the thud of helicopter blades), louder as they come close, panned left/right, and Doppler-shifted: the pitch is
+// higher while they close on you and drops as they pass (pitch x 343 / (343 + the speed at which the gap is opening)).
+const FLYBY={bi:{hz:58,tone:.9,noise:.25,nf:500,cut:700,rotor:0,vol:.22},ww2:{hz:72,tone:.9,noise:.3,nf:600,cut:900,rotor:0,vol:.28},
+  jet:{hz:520,tone:.35,noise:1,nf:1300,cut:2600,rotor:0,vol:.3},heli:{hz:38,tone:.5,noise:.9,nf:320,cut:500,rotor:4.6,vol:.32},
+  zep:{hz:44,tone:1,noise:.15,nf:300,cut:400,rotor:0,vol:.2}};
+const flyV=[];
+function setupFlyby(){for(let i=0;i<3;i++){const o=AC.createOscillator(),lp=AC.createBiquadFilter(),tg=AC.createGain(),n=AC.createBufferSource(),bp=AC.createBiquadFilter(),ng=AC.createGain(),
+    am=AC.createGain(),lfo=AC.createOscillator(),lg=AC.createGain(),vg=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null;
+  o.type='sawtooth';lp.type='lowpass';n.buffer=NB;n.loop=true;bp.type='bandpass';bp.Q.value=.8;am.gain.value=1;lfo.frequency.value=4.6;lg.gain.value=0;vg.gain.value=0;
+  o.connect(lp).connect(tg).connect(am);n.connect(bp).connect(ng).connect(am);lfo.connect(lg).connect(am.gain);am.connect(vg);if(pn)vg.connect(pn).connect(master);else vg.connect(master);
+  o.start();n.start(i*.53);lfo.start();flyV.push({o,lp,tg,bp,ng,am,lg,lfo,vg,pn,a:null})}}
+function flybySound(tt,on){const P=plane.position;
+  for(const v of flyV)if(v.a&&(!on||!airs.includes(v.a)||v.a.position.distanceTo(P)>760)){v.a=null;v.vg.gain.setTargetAtTime(0,tt,.15)}
+  if(!on)return;
+  const near=airs.filter(a=>!flyV.some(v=>v.a===a)&&a.position.distanceTo(P)<700).sort((a,b)=>a.position.distanceTo(P)-b.position.distanceTo(P));
+  for(const v of flyV){if(!v.a&&near.length){const a=near.shift(),ty=a.userData.ty,F=FLYBY[ty.heli?'heli':ty.zep?'zep':ty.spd>140?'jet':ty.spd>80?'ww2':'bi'];v.a=a;v.F=F;
+      v.vg.gain.cancelScheduledValues(tt);v.vg.gain.setValueAtTime(0,tt);v.tg.gain.setValueAtTime(F.tone*.5,tt);v.ng.gain.setValueAtTime(F.noise,tt);v.lp.frequency.setValueAtTime(F.cut,tt);
+      v.bp.frequency.setValueAtTime(F.nf,tt);v.lg.gain.setValueAtTime(F.rotor?.85:0,tt);v.am.gain.setValueAtTime(F.rotor?.15:1,tt);v.lfo.frequency.setValueAtTime(F.rotor||4.6,tt)}
+    if(!v.a)continue;const a=v.a,F=v.F,to=tmpV.copy(a.position).sub(P),d=Math.max(1,to.length());to.divideScalar(d);
+    const av=a.userData.v||vel,open=(av.x-vel.x)*to.x+(av.y-vel.y)*to.y+(av.z-vel.z)*to.z,dop=Math.max(.62,Math.min(1.6,343/Math.max(150,343+open)));
+    v.o.frequency.setTargetAtTime(F.hz*dop,tt,.05);v.bp.frequency.setTargetAtTime(F.nf*dop,tt,.05);if(F.rotor)v.lfo.frequency.setTargetAtTime(F.rotor*dop,tt,.05);
+    v.vg.gain.setTargetAtTime(F.vol*Math.min(1,(60/d)**1.4),tt,.06);
+    if(v.pn)v.pn.pan.setTargetAtTime(Math.max(-.9,Math.min(.9,to.dot(rt))),tt,.05)}}
 let boomBus=null,BNB=null,boomLast=0,boomBurst=0;
 function setupBoom(){const len=AC.sampleRate*3;BNB=AC.createBuffer(1,len,AC.sampleRate);const bd=BNB.getChannelData(0);let last=0;
   for(let i=0;i<len;i++){last=(last+.02*(Math.random()*2-1))/1.02;bd[i]=last*3.5}   // brown noise: deep rumble
@@ -2479,7 +2508,10 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
       eng.frequency.setTargetAtTime(craft.engHz+spool*starve*70+spd*.16,tt,.1);engG.gain.setTargetAtTime(craft.ufo?.02:.04+spool*starve*.06,tt,.1);
       ufoG.gain.setTargetAtTime(craft.ufo?.07+spool*.05:0,tt,.2);if(craft.ufo){const f0=200+spool*260+Math.min(spd,700)*.35;ufoA.frequency.setTargetAtTime(f0,tt,.25);ufoB.frequency.setTargetAtTime(f0*1.503,tt,.25)}   // UFO: spacey warble
       gunG.gain.setTargetAtTime(firing&&craft.gunHz?.35:0,tt,.015);
-      {const dive=craft.siren&&fwd.y<-.4&&spd*KT>150?Math.min(1,(spd*KT-150)/120):0;sirenG.gain.setTargetAtTime(dive*.09,tt,.25);sirenOsc.frequency.setTargetAtTime(380+spd*KT*1.6,tt,.3)}   // the Stuka's siren howls in a steep fast dive   // continuous gatling sound (A-10 only)
+      {const kt=spd*KT,dive=craft.siren?Math.min(1,Math.max(0,(-fwd.y-.3)/.35))*Math.min(1,Math.max(0,(kt-90)/80)):0;   // nose 20 deg+ down and picking up speed
+        sirenG.gain.setTargetAtTime(dive*.2,tt,dive>sirenLv?.5:.7);sirenLv=dive;   // fades in as you tip over, out as you pull up
+        const f=260+kt*2.3;sirenOsc.frequency.setTargetAtTime(f,tt,.4);sirenOsc.o2.frequency.setTargetAtTime(f*1.012,tt,.4)}
+      flybySound(tt,true);   // pitch rises with speed: the scream   // continuous gatling sound (A-10 only)
       windG.gain.setTargetAtTime(.1*(1-Math.exp(-spd*spd/12000))*(firing?.5:1),tt,.2);   // wind rush levels off at a cap below the quietest gun, and dips while firing
       if(wtxt)beep(880,.15,.06)}
     // HUD: line 1 = flying, line 2 = status (only what applies right now)
@@ -2507,7 +2539,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
     bmEl.style.display=bs&&bs.z<1&&Math.abs(bs.x)<1&&Math.abs(bs.y)<1?'block':'none';
     if(bs){bmEl.style.left=(bs.x+1)/2*innerWidth+'px';bmEl.style.top=(1-bs.y)/2*innerHeight+'px';
       bmEl.classList.toggle('lock',targets.some(t=>Math.hypot(t.position.x-bi.p.x,t.position.z-bi.p.z)<bi.R+t.userData.rad))}
-  }else{groundLow.value=0;retEl.style.display=warnEl.style.display=bmEl.style.display='none';cfo=0;cfEl.style.opacity=0;if(AC){const tt=AC.currentTime;engG.gain.setTargetAtTime(0,tt,.1);ufoG.gain.setTargetAtTime(0,tt,.3);gunG.gain.setTargetAtTime(0,tt,.02);sirenG.gain.setTargetAtTime(0,tt,.05);windG.gain.setTargetAtTime(0,tt,.3);beepG.gain.setTargetAtTime(0,tt,.01)}if(boom)cam.lookAt(boom.position)}
+  }else{groundLow.value=0;retEl.style.display=warnEl.style.display=bmEl.style.display='none';cfo=0;cfEl.style.opacity=0;if(AC){const tt=AC.currentTime;engG.gain.setTargetAtTime(0,tt,.1);ufoG.gain.setTargetAtTime(0,tt,.3);gunG.gain.setTargetAtTime(0,tt,.02);sirenG.gain.setTargetAtTime(0,tt,.05);flybySound(tt,false);windG.gain.setTargetAtTime(0,tt,.3);beepG.gain.setTargetAtTime(0,tt,.01)}if(boom)cam.lookAt(boom.position)}
   music(!!dead&&!dying&&!ufoLeaving&&!paused);   // menu theme
   mpTick(dt);mpUpdate(dt);   // co-op: send our state, move teammates' planes, draw their markers
   groundTime.value+=dt;updateBullets(dt);updateGunners(dt);updateBombs(dt);updateDebris(dt);if(!dead)updateSemi(dt);photoCd-=dt;updateSparkles(dt);updateLaser(dt,!dead&&!!craft.laser&&!!(k.q||k[' ']||k.tFire)&&!overheat);
