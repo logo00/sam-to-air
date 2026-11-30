@@ -2087,12 +2087,15 @@ async function mpConnect(name){
     .on('broadcast',{event:'crash'},({payload})=>mpCrash(payload))
     .on('broadcast',{event:'dead'},({payload})=>(payload.list||[]).forEach(s=>mpKill(s,null,true)))
     .on('presence',{event:'join'},({key})=>{if(key!==MP.id&&deadSites.size)mpSend('dead',{list:[...deadSites]})})   // tell newcomers what's already destroyed
-    .on('presence',{event:'sync'},()=>{const st=ch.presenceState();MP.count=Object.keys(st).length;for(const id of [...MP.peers.keys()])if(!st[id])mpDrop(id);updateMpUi()});
+    .on('presence',{event:'sync'},()=>{const st=ch.presenceState();MP.count=mpFlying(st);for(const id of [...MP.peers.keys()])if(!st[id])mpDrop(id);updateMpUi()});
   await new Promise((ok,no)=>{const to=setTimeout(()=>no(new Error('timeout')),10000);
     ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);ok()}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);no(new Error(s))}})});
-  MP.ch=ch;await ch.track({n:lastIni,t:MP.joinT});await new Promise(r=>setTimeout(r,1200));   // give presence a moment to list everyone
-  const st=ch.presenceState(),order=Object.entries(st).map(([k,v])=>({k,t:(v[0]&&v[0].t)||0})).sort((a,b)=>a.t-b.t||(a.k<b.k?-1:1));
-  return order.findIndex(o=>o.k===MP.id)<MP_MAX}   // true if we're within the first MP_MAX to join
+  MP.ch=ch;MP.trackF=null;await mpTrack();await new Promise(r=>setTimeout(r,1200));   // give presence a moment to list everyone
+  return mpFlying(ch.presenceState(),true)<MP_MAX}   // room for us: fewer than MP_MAX others flying here
+// Only players who are flying count towards a server's players (and its limit); you're listed with f:0 while on the menu.
+const mpFlying=(st,others)=>Object.entries(st).filter(([k,v])=>v[0]&&v[0].f&&!(others&&k===MP.id)).length;
+function mpTrack(){if(!MP.ch)return Promise.resolve();const f=atMenu()?0:1;if(f===MP.trackF&&MP.trackN===lastIni)return Promise.resolve();
+  MP.trackF=f;MP.trackN=lastIni;return MP.ch.track({n:lastIni,t:MP.joinT,f}).catch(()=>{})}
 async function mpGoOnline(){mpLeave();const gen=MP.gen;MP.busy=true;MP.joinT=Date.now();MP.status='FINDING A SERVER...';updateMpUi();
   try{for(let n=1;n<=25;n++){const ok=await mpConnect((combat?'stx-':'sta-')+(mapId==='continental'?'public':mapId)+'-'+n);if(gen!==MP.gen){if(MP.ch)MP.client.removeChannel(MP.ch);MP.ch=null;return}   // switched to single while connecting
       if(ok){MP.busy=false;MP.room=n;MP.on=true;MP.status='';deadSites.clear();rebuildSites();updateMpUi();return}
@@ -2203,7 +2206,7 @@ async function lobbySync(){if(!SB_URL)return;
       ch.on('broadcast',{event:'q'},({payload})=>lobbyQ(payload)).on('presence',{event:'sync'},lobbyCount);
       await new Promise((ok,no)=>{const to=setTimeout(()=>no(new Error('timeout')),10000);ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);ok()}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);no(new Error(s))}})});
       LOBBY.ch=ch}catch(e){}LOBBY.busy=false;LOBBY.tracked=null}
-  lobbyCount();
+  mpTrack();lobbyCount();
   if(!LOBBY.ch)return;const menu=atMenu();
   // with co-op on, everyone is listed in the lobby with their map and whether they're flying, so each map can show how many are in it
   const want=lobbyWant?JSON.stringify({n:lastIni,m:MAP_ORDER.indexOf(mapId),f:menu?0:1,c:combat?1:0}):null;
@@ -2295,7 +2298,7 @@ function lbClose(){const after=dead&&lbOpen&&!lbOpen.cont&&!lbOpen.adwait&&!lbOp
 function contNo(st){clearTimeout(st.timer);runsSinceAd++;lbOpenBoard(st.final)}
 async function contWatch(st){clearTimeout(st.timer);lbShow({adwait:true});if(await playAd('rewarded'))continueRun();else{runsSinceAd++;lbOpenBoard(st.final)}}
 // At the start of each session the game asks for your initials (filled in with the last ones used, so it's one tap).
-function setInitials(n){lastIni=n;try{localStorage.setItem('samToAirInitials',n)}catch(e){}if(MP.ch)MP.ch.track({n,t:MP.joinT}).catch(()=>{})}
+function setInitials(n){lastIni=n;try{localStorage.setItem('samToAirInitials',n)}catch(e){}mpTrack()}
 async function lbSave(){const st=lbOpen,n=st.letters.join('');if(badIni(n)){st.bad=true;return lbShow(st)}if(st.hello){setInitials(n);return lbClose()}const e={n,s:Math.floor(st.s),c:st.c,m:st.m,d:Date.now(),map:st.map||mapId},a=lbLocal();a.push(e);a.sort((x,y)=>y.s-x.s);
   try{localStorage.setItem(LB_KEY,JSON.stringify(lbClean(a)));localStorage.setItem('samToAirInitials',n)}catch(err){}lastIni=n;   // always kept on this device too
   lbList=lbClean([...lbList,e]);const view={me:e.d,m:e.m,map:e.map};lbShow(view);   // show it straight away, then upload and refresh
