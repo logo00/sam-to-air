@@ -1546,7 +1546,7 @@ function kill(hits,pos,src){const lines=[];let gain=0;
     if(tg.userData.ship){explode(tg.position.clone().setY(8),tg.userData.ty.len*.5);tg.userData.sinking=0;targets.splice(targets.indexOf(tg),1);return}   // ships sink
     if(tg.userData.car){explode(tg.position.clone().setY(tg.position.y+2),16);wreck(tg);return}if(tg.userData.veh){explode(tg.position.clone().setY(tg.position.y+3),30);wreck(tg);return}explode(tg.position.clone().setY(tg.position.y+10),60);wreck(tg);
     if(tg.userData.site){deadSites.add(tg.userData.site);mpSend('kill',{s:tg.userData.site,n:lastIni})}};   // co-op: it goes for everyone
-  const pts=tg=>Math.round(tg.userData.ty.pts*(tg.userData.raid?3:1));   // raiders count triple
+  const pts=tg=>Math.round((tg.userData.ty.big&&mode===0?AIRTYPES.zep.pts:tg.userData.ty.pts)*(tg.userData.raid?3:1));   // raiders count triple
   if(src==='photo'){for(const tg of hits){const g=noPts()?0:Math.round(pts(tg)*.3);gain+=g;lines.push(`${g?'+'+g+'  ':''}PHOTO: ${tg.userData.ty.name} RECORDED${g?' (30%, NO BONUSES)':''}`);destroy(tg)}tone(1400,.08,.06,'square')}   // recon: scores a flat 30% in Expert only
   else if(src==='missile'){for(const tg of hits){const rv=tg.userData.hitMe?2:1;gain+=pts(tg)*rv;lines.push(`+${pts(tg)*rv}  ${tg.userData.raid?'RAIDER x3, ':''}${rv>1?'REVENGE x2, ':''}MISSILE: NO BONUSES`);sndScore(1);destroy(tg)}}
   else{const d=plane.position.distanceTo(pos),upY=new V(0,1,0).applyQuaternion(plane.quaternion).y;
@@ -1696,7 +1696,7 @@ function bombImpact(){const i=bombSt.findIndex(s=>s.ok);if(i<0)return null;const
 // that see you in front of them chase you and fire bursts, and zeppelins' gondola guns fire when you come close; in Fun mode
 // nothing shoots. Shot down, a plane falls burning and a zeppelin sinks in flames, then they explode on the ground.
 // Each one gets an on-screen bracket with its name and distance. Flying into one ends your run.
-const airs=[],MAT_E=ML(0x4a4f63),MAT_E2=ML(0x2a2d36),MAT_Z=ML(0xb4b8bc),zepGeo=new T.SphereGeometry(1,18,10);
+const airs=[],MAT_E=ML(0x4a4f63),MAT_E2=ML(0x2a2d36),MAT_Z=ML(0xb4b8bc),MAT_ZX=ML(0x5e6369),zepGeo=new T.SphereGeometry(1,18,10);
 const deltaGeo=(()=>{const s=new T.Shape([[0,-4],[5.5,4],[-5.5,4]].map(([x,z])=>new T.Vector2(x,z)));return new T.ExtrudeGeometry(s,{depth:.2,bevelEnabled:false}).rotateX(Math.PI/2)})();
 const AIRTYPES={
   bi:{name:'BIPLANE',pts:350,hp:3,spd:48,turn:.8,r:8,gun:[600,5],make:g=>{P(g,uBox,MAT_E,.9,.9,5,0,-.45,0);P(g,uBox,MAT_E,8.4,.1,1.4,0,1.1,-.5);P(g,uBox,MAT_E,8,.1,1.4,0,-.5,-.3);
@@ -1713,14 +1713,19 @@ const AIRTYPES={
     const rot=new T.Group();rot.position.y=2.1;g.add(rot);P(rot,uBox,MAT_E2,15,.08,.55,0,0,0);P(rot,uBox,MAT_E2,.55,.08,15,0,0,0);g.userData.rotor=rot}},
   zep:{name:'ZEPPELIN',pts:800,hp:12,spd:18,turn:.08,zep:true,gun:[500,4],make:g=>{const h=new T.Mesh(zepGeo,MAT_Z);h.scale.set(13,13,75);h.userData.keep=1;g.add(h);
     P(g,uBox,MAT_Z,.6,12,18,0,8,56);P(g,uBox,MAT_Z,.6,12,18,0,-20,56);P(g,uBox,MAT_Z,40,.6,18,0,-.3,56);
-    P(g,uBox,MAT_E2,3,3,16,0,-15.5,-28);P(g,uBox,MAT_E2,3,3,10,0,-15.5,20);for(const x of [-9,9])P(g,uBox,MAT_E2,2,2,5,x,-12,8)}}};
+    P(g,uBox,MAT_E2,3,3,16,0,-15.5,-28);P(g,uBox,MAT_E2,3,3,10,0,-15.5,20);for(const x of [-9,9])P(g,uBox,MAT_E2,2,2,5,x,-12,8)}},
+  // Super zeppelin: 1.7x the size, dark grey, five times the armour (a missile only dents it), its guns plus rocket batteries
+  // whose unguided rockets burst near you (see zepRockets). Worth 4,000 (800 in Fun mode, like any zeppelin).
+  bigzep:{name:'SUPER ZEPPELIN',pts:4000,hp:60,spd:16,turn:.06,zep:true,big:true,gun:[650,6],make:g=>{AIRTYPES.zep.make(g);
+    g.traverse(o=>{if(o.material===MAT_Z)o.material=MAT_ZX});for(const x of [-12,12])P(g,uBox,MAT_E2,2.4,2.4,8,x,-6,-30);g.scale.setScalar(1.7)}}};   // (+ rocket pods)
 // Enemy propeller (biplanes and WWII fighters): spins in updateAir.
 const eProp=(g,blades,len,z,y)=>{const p=propeller(g,blades,len,z,MAT_E2);p.position.y=y;g.userData.prop=p;return p};
 const airEra=()=>['camel','wright','tmoth','fokker'].includes(craftId)?'bi':['spit','f82','b17','stuka','me262','p51','zero'].includes(craftId)?'ww2':'jet';   // (the UFO meets the jet era)
+let bigZepAt=60000;
 function spawnAir(){if(dead)return;const P0=plane.position;
-  const cnt=k=>airs.filter(a=>!a.userData.down&&(k=='zep'?a.userData.ty.zep:k=='heli'?a.userData.ty.heli:!a.userData.ty.zep&&!a.userData.ty.heli)).length;
+  const cnt=k=>airs.filter(a=>!a.userData.down&&(k=='zep'?a.userData.ty.zep&&!a.userData.ty.big:k=='heli'?a.userData.ty.heli:!a.userData.ty.zep&&!a.userData.ty.heli)).length;
   const maxF=mode===3?3:Math.min(8,5+Math.floor((rank-1)/2)),era=airEra();   // more fighters as your rank climbs (Easy: 3)
-  const nf=cnt('f'),ty=nf<maxF?AIRTYPES[era]:era=='jet'&&cnt('heli')<(mode===3?1:3)?AIRTYPES.heli:cnt('zep')<1?AIRTYPES.zep:null;if(!ty)return;
+  const nf=cnt('f'),ty=nf<maxF?AIRTYPES[era]:era=='jet'&&cnt('heli')<(mode===3?1:3)?AIRTYPES.heli:cnt('zep')<1?AIRTYPES.zep:rank>=2&&gameMs>bigZepAt&&!airs.some(a=>a.userData.ty.big&&!a.userData.down)?AIRTYPES.bigzep:null;if(!ty)return;if(ty.big)bigZepAt=gameMs+150000;   // a super zeppelin from rank 2, at most one every 2.5 min
   const a=Math.random()*Math.PI*2,d=1800+Math.random()*1200,x=P0.x+Math.cos(a)*d,z=P0.z+Math.sin(a)*d;
   const fighter=!ty.zep&&!ty.heli,room=maxF-nf+(mode===3?0:1),size=fighter&&room>=3&&Math.random()<.4?Math.min(room,3+(Math.random()<.5)):1;   // (Easy never goes over its 3)   // sometimes a squadron of 3-4
   const h=size>1?Math.atan2(P0.z-z,P0.x-x)+(Math.random()-.5)*1.2:Math.random()*Math.PI*2,y0=ty.heli?H(x,z)+60+Math.random()*60:Math.max(H(x,z),curAltGround())+(ty.zep?500+Math.random()*500:180+Math.random()*600);   // squadrons head your way
@@ -1811,13 +1816,31 @@ function updateAir(dt){const P=plane.position;
     u.aiming=false;
     // shooting (Hard / Expert only)
     if(mode&&!dead){const rate=ty.gun[1],range=mode===3&&!ty.zep?Math.min(400,ty.gun[0]):ty.gun[0];u.cd-=dt;
-      const facing=ty.zep||(ty.heli?toH.dot(dirH)>.9:to.clone().normalize().dot(dir)>.985);   // helicopters' chin gun can aim up and to the sides
+      let zl=null;if(ty.zep){zl=a.worldToLocal(airLocal.copy(P)).normalize()}   // zeppelin: where you are relative to it (+z is its tail)
+      const facing=ty.zep?(zl.y<-.55||Math.abs(zl.z)<.7&&zl.y<.25):(ty.heli?toH.dot(dirH)>.9:to.clone().normalize().dot(dir)>.985);   // helicopters' chin gun can aim up and to the sides
+      if(ty.zep&&!facing)u.burst=0;   // (only to the sides or below: never forward, back or up)
       u.aiming=!ty.zep&&d<range*1.4&&(ty.heli?toH.dot(dirH)>.85:to.clone().normalize().dot(dir)>.97);   // has you in its sights: warn the player
       if(u.burst<=0&&u.cd<=0&&d<range&&facing){u.burst=ty.zep?2:mode===3?.5:1;u.cd=(ty.zep?3+Math.random()*2:3.5+Math.random()*2.5)*fireGap()}
       if(u.burst>0){u.burst-=dt;u.shotAcc+=dt*rate;
-        while(u.shotAcc>=1){u.shotAcc--;airShoot(a,ty.zep?a.localToWorld(new V(0,-17,-28)):a.position.clone().addScaledVector(dir,ty.r))}}}
+        while(u.shotAcc>=1){u.shotAcc--;airShoot(a,ty.zep?a.localToWorld(zl&&zl.y>-.55?new V(Math.sign(zl.x)*10,-12,8):new V(0,-17,-28)):a.position.clone().addScaledVector(dir,ty.r))}}   // (side gondola guns, or the belly gun)
+      if(ty.big)zepRockets(a,u,zl,d,dt)}
     // mid-air collision
     if(!dead&&airHit(a,P)&&(ty.zep||a.position.distanceTo(P)<ty.r*.7)){downAir(a);crash(ty.zep?'HIT A ZEPPELIN':'MID-AIR COLLISION')}}}
+// Super zeppelin rockets: every 5-8 s (not in Fun mode), when you're within 1.4 km and to its side or below, a pod fires a
+// pair of unguided rockets at where you're heading. Each bursts when it passes within 30 m of you, or after 6 s, or on the
+// ground: the blast damages you by distance (up to 45 within 60 m). Turn hard or change height to make them miss.
+const zrockets=[],zrGeo=new T.CylinderGeometry(.35,.35,3,6).rotateX(Math.PI/2),zrMat=new T.MeshBasicMaterial({color:0x3a3a3a});
+function zepRockets(a,u,zl,d,dt){if(!mode||dead)return;u.rcd=(u.rcd??3)-dt;if(u.rcd>0||d>1400||!zl||!(zl.y<-.4||Math.abs(zl.z)<.75&&zl.y<.3))return;u.rcd=(5+Math.random()*3)*fireGap();
+  for(const side of [-1,1]){const from=a.localToWorld(new V(12*(zl.x?Math.sign(zl.x):side),-6,-30)),t=from.distanceTo(plane.position)/230;
+    const aim=plane.position.clone().addScaledVector(vel,t).sub(from).normalize();aim.x+=(Math.random()-.5)*.04;aim.y+=(Math.random()-.5)*.04;aim.normalize();
+    const m=new T.Mesh(zrGeo,zrMat);m.position.copy(from);m.lookAt(from.clone().add(aim));m.userData={v:aim.multiplyScalar(230),t:6,puff:0,src:a};scene.add(m);zrockets.push(m)}
+  noiseHit(.5,.3,900,200,'lowpass');if(d<1000)msg('ROCKETS INCOMING!')}
+function updateZepRockets(dt){for(let i=zrockets.length-1;i>=0;i--){const m=zrockets[i],u=m.userData;u.t-=dt;m.position.addScaledVector(u.v,dt);
+    if((u.puff-=dt)<0){u.puff=.05;const p=explode(m.position,5,0xcccccc,true);p.material.opacity=.45}
+    const dp=dead?1e9:m.position.distanceTo(plane.position);
+    if(dp<30||u.t<0||m.position.y<groundAt(m.position.x,m.position.z)){explode(m.position,35,MISSILE_BOOM);
+      if(dp<60&&!dead){hull-=Math.round(45*(1-dp/60)*dmgK());u.src.userData.hitMe=true;noiseHit(.4,.5,1200,300,'lowpass');msg('ROCKET BLAST: HULL '+Math.max(0,Math.round(hull))+'%');if(hull<=0){hull=0;crash('SHOT DOWN')}}
+      scene.remove(m);zrockets.splice(i,1)}}}
 // Brackets around air targets on screen, labelled with name and distance (so they don't depend on colour).
 const abEls=[];
 function drawAirBrackets(){let n=0;const fh=innerHeight/2/Math.tan(cam.fov*Math.PI/360);
@@ -1899,7 +1922,8 @@ function updatePMissiles(dt){
     m.lookAt(airLocal.copy(m.position).sub(u.v));
     if((u.puff-=dt)<0){u.puff=.03;const p=explode(m.position,4,0xeeeeee,true);p.material.opacity=.5}   // smoke trail
     if(boom){explode(m.position,hit?25:12,0xff7722,!hit);scene.remove(m);pmissiles.splice(i,1);
-      if(hit&&hit.userData.ty.zep&&!hit.userData.hurt){hit.userData.hurt=true;hit.userData.mslHit=true;explode(hit.position,45,0xff7722,true);msg('ZEPPELIN HIT!\nFINISH IT OFF WITH ANY WEAPON')}   // a zeppelin takes a missile plus any other hit
+      if(hit&&hit.userData.ty.big){hit.userData.hurt=true;explode(hit.position,45,0xff7722,true);if((hit.userData.hp-=15)<=0)kill([hit],m.position,'missile');else msg('SUPER ZEPPELIN HIT: '+Math.ceil(hit.userData.hp/hit.userData.ty.hp*100)+'% LEFT')}   // armoured: a missile is a quarter of it
+      else if(hit&&hit.userData.ty.zep&&!hit.userData.hurt){hit.userData.hurt=true;hit.userData.mslHit=true;explode(hit.position,45,0xff7722,true);msg('ZEPPELIN HIT!\nFINISH IT OFF WITH ANY WEAPON')}   // a zeppelin takes a missile plus any other hit
       else if(hit)kill([hit],m.position,'missile')}}}
 // ---- UFO laser (hold fire): an instant beam from the front rim, up to LASER_RANGE. It burns whatever it touches first:
 // a ground target or aircraft (LASER_DPS damage per second), a building, or just the ground. It heats up like a gun.
@@ -2456,7 +2480,7 @@ updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
   for(let i=targets.length-1;i>=0;i--){const tg=targets[i];tg.userData.mk.rotation.y+=2*dt;if(tg.userData.spin)tg.userData.spin.rotation.y+=1.2*dt;
   }
   const hoopDist=updateHoops(t/1000);
-  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateWrecks(dt);townLOD(dt);chimneySmoke(dt);updateShips(dt);updateRaid(dt);updateDamageSmoke(dt);updateZoneMsg(dt);drawAirBrackets();
+  updateThreats(dt);spawnAir();updateAir(dt);updateVehicles(dt);updateZepRockets(dt);updateWrecks(dt);townLOD(dt);chimneySmoke(dt);updateShips(dt);updateRaid(dt);updateDamageSmoke(dt);updateZoneMsg(dt);drawAirBrackets();
   if(!dead)gameMs+=dt*1000;if(gameMs-lastKill>COMBO)mult=1;for(let i=bonuses.length-1;i>=0;i--)if(bonuses[i].until<=gameMs)bonuses.splice(i,1);   // spree and bonuses run out
   const cl=Math.max(0,1-(gameMs-lastKill)/COMBO),bs=bonusSum(),tm=mult*(1+bs);
   if(!dead&&mode)rankUp(dt);   // Easy, Hard and Expert: one rank point per second you stay alive (none in Fun mode)
