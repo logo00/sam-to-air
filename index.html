@@ -1895,7 +1895,7 @@ function nukeBlast(p,mine,owner){const gy=groundAt(p.x,p.z),c=new V(p.x,Math.max
     t.bld.forEach((b,n)=>{if(b.hp>0&&Math.hypot(b.x-c.x,b.z-c.z)<R){b.hp=0;setBld(t,n);flat++}})}
   const cars=kill(hits,c,'nuke')||0;
   if(flat+cars)setTimeout(()=>civPenalty('BUILDING',Math.min(10,flat+cars)),2500)}   // a whole town gone costs points (capped at 10 buildings' worth)
-function nukeRemote(p){if(!p||!isFinite(+p.x)||!isFinite(+p.z))return;nukeBlast(new V(+p.x,+p.y||0,+p.z),false,{id:String(p.f||''),n:String(p.n||'')})}
+function nukeRemote(p){if(dead||!p||!isFinite(+p.x)||!isFinite(+p.z))return;nukeBlast(new V(+p.x,+p.y||0,+p.z),false,{id:String(p.f||''),n:String(p.n||'')})}
 function updateNukes(dt){
   for(let i=nukes.length-1;i>=0;i--){const n=nukes[i],t=(n.t+=dt),h=100+1900*(1-Math.exp(-t/10)),cR=220+680*(1-Math.exp(-t/12)),sR=110+150*(1-Math.exp(-t/8));
     const fs=Math.min(1,t/.8)*260;n.fb.scale.setScalar(Math.max(1,fs));n.fb.position.y=Math.min(h,60+90*t);n.fbm.color.setHSL(.09,1,Math.max(.45,.92-t*.12));n.fbm.opacity=Math.max(0,1-Math.max(0,t-2.5)/2.5);n.fb.visible=n.fbm.opacity>0;
