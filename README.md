@@ -72,12 +72,12 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 
 | Key | Action |
 |---|---|
-| ↑ ↓ / W S | Pitch |
+| ↑ ↓ | Pitch |
 | ← → | Roll |
 | A D | Yaw |
 | PgUp PgDn or X Z | Throttle |
 | Q or Space (hold) | Fire |
-| G or Enter | Drop a bomb |
+| S, G or Enter | Drop a bomb |
 | E | Fire a heat-seeking missile (A-10, F-22): it homes if LOCKED, otherwise flies straight |
 | P | Pause / resume |
 | Tab (hold) | Look behind |
