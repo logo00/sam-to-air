@@ -63,11 +63,17 @@ const Hdesert=(x,z)=>{let h=20+fbm(x/2200,z/2200,3)*55;
   return Math.max(0,h)};
 // High mountains: long parallel valleys (gently winding) between steep ridges up to ~1.6 km, with a river or lake
 // along each valley floor. Towns, roads and fields keep to the valleys.
-const Halps=(x,z)=>{const a=.5,u=(x*Math.cos(a)+z*Math.sin(a))/1300+fbm(x/3200,z/3200,3)*1.7,v=Math.abs(Math.sin(u*Math.PI));
-  const rough=fbm(x/600+11,z/600+11,4),hv=Math.max(0,(v-.36)/.64);
-  let h=hv**1.3*(900+800*vn(x/4000+5,z/4000+5))*(.75+.5*rough)+30+rough*40;
-  if(hv>0)h+=(1-Math.abs(vn(x/250+70,z/250+70)*2-1))*70*hv;   // ridge crags
-  if(v<.06)h=Math.min(h,(v-.022)/.038*35);                     // the river
+// Some stretches of valley open out wide (up to ~600 m of flat floor) with a much bigger river, and here and there a
+// ridge drops to a low pass (a saddle ~60-120 m up, ~1.3 km across) so you can fly from one valley into the next.
+const ALP_C=Math.cos(.5),ALP_S=Math.sin(.5);
+const Halps=(x,z)=>{const u=(x*ALP_C+z*ALP_S)/1300+fbm(x/3200,z/3200,3)*1.7,v=Math.abs(Math.sin(u*Math.PI));
+  const wide=Math.min(1,Math.max(0,(vn(x/5000+31,z/5000+31)-.5)/.2)),th=.36+.26*wide;   // 0 = a normal valley, 1 = a wide one
+  const rough=fbm(x/600+11,z/600+11,4),hv=Math.max(0,(v-th)/(1-th));
+  const q=(-x*ALP_S+z*ALP_C)/3400+vn(x/6000+51,z/6000+51)*1.2,qi=Math.round(q),pd=Math.abs(q-qi);   // passes: across the ridges every ~3.4 km
+  const pf=hs(qi*7.1+.5,Math.floor(u)*3.3+.5)<.6?Math.min(1,pd/.2):1,pass=.03+.97*pf*pf*(3-2*pf);   // (about 60% of those spots are open)
+  let h=hv**1.3*(900+800*vn(x/4000+5,z/4000+5))*(.75+.5*rough)*pass+30+rough*40;
+  if(hv>0)h+=(1-Math.abs(vn(x/250+70,z/250+70)*2-1))*70*hv*pass;   // ridge crags
+  const rw=.06+.08*wide;if(v<rw)h=Math.min(h,(v-rw*.37)/(rw*.63)*35);   // the river, much wider in the wide valleys
   return Math.max(0,h)};
 // Jungle: low rolling hills under rainforest, sheer limestone towers here and there, and winding rivers.
 const Hjungle=(x,z)=>{let h=22+fbm(x/900,z/900,4)*130;
