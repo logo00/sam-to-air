@@ -62,7 +62,7 @@ const Hdesert=(x,z)=>{let h=20+fbm(x/2200,z/2200,3)*55;
   const m=vn(x/1100+40,z/1100+40);if(m>.6)h+=Math.min(1,(m-.6)*14)*140+vn(x/90,z/90)*4;                                       // mesas
   const o=vn(x/1700+60,z/1700+60);if(o<.13)h*=(o-.08)/.05;                                                                    // oases
   return Math.max(0,h)};
-// High mountains: long parallel valleys (gently winding) between steep ridges up to ~1.6 km, with a river or lake
+// High mountains: long parallel valleys (gently winding) between steep ridges (from low hills to peaks of ~2.5 km), with a river or lake
 // along each valley floor. Towns, roads and fields keep to the valleys.
 // Some stretches of valley open out wide (up to ~600 m of flat floor) with a much bigger river, and here and there a
 // ridge drops to a low pass (a saddle ~60-120 m up, ~1.3 km across) so you can fly from one valley into the next.
@@ -72,7 +72,8 @@ const Halps=(x,z)=>{const u=(x*ALP_C+z*ALP_S)/1300+fbm(x/3200,z/3200,3)*1.7,v=Ma
   const rough=fbm(x/600+11,z/600+11,4),hv=Math.max(0,(v-th)/(1-th));
   const q=(-x*ALP_S+z*ALP_C)/3400+vn(x/6000+51,z/6000+51)*1.2,qi=Math.round(q),pd=Math.abs(q-qi);   // passes: across the ridges every ~3.4 km
   const pf=hs(qi*7.1+.5,Math.floor(u)*3.3+.5)<.6?Math.min(1,pd/.2):1,pass=.03+.97*pf*pf*(3-2*pf);   // (about 60% of those spots are open)
-  let h=hv**1.3*(900+800*vn(x/4000+5,z/4000+5))*(.75+.5*rough)*pass+30+rough*40;
+  const amp=.3+1.2*smo(.25,.75,fbm(x/2800+90,z/2800+90,3));   // some ranges are low wooded hills, others tall snowy peaks
+  let h=hv**1.3*(900+800*vn(x/4000+5,z/4000+5))*amp*(.75+.5*rough)*pass+30+rough*40;
   if(hv>0)h+=(1-Math.abs(vn(x/250+70,z/250+70)*2-1))*70*hv*pass;   // ridge crags
   const rw=.06+.08*wide;if(v<rw)h=Math.min(h,(v-rw*.37)/(rw*.63)*35);   // the river, much wider in the wide valleys
   return Math.max(0,h)};
@@ -91,11 +92,11 @@ const Hurban=(x,z)=>{let h=14+fbm(x/3000,z/3000,3)*45;
   const hl=vn(x/1400+900,z/1400+900);if(hl>.58)h+=(hl-.58)**2*1500*(.6+.4*vn(x/400+3,z/400+3));   // shallow hills here and there
   const rv=Math.abs(fbm(x/2600+140,z/2600+140,3)-.5);if(rv<.028)h*=(rv-.012)/.016;   // rivers
   return Math.max(0,h)};
-// Canyon country: a high red-rock plateau (~330 m) cut by a network of deep, winding canyons with stepped cliff walls
+// Canyon country: a red-rock plateau in tiers (from ~200 m up to ~700 m, stepping up in ~95 m cliffs) cut by a network of deep, winding canyons with stepped cliff walls
 // (ledges every ~100 m) and a river on the flat canyon floor. Here and there the plateau has worn away into a wide
 // open basin with tall flat-topped buttes. Fly down in the canyons and the walls hide you from radar and SAMs.
 const smo=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t)};
-const Hcanyon=(x,z)=>{const top=330+fbm(x/1800+5,z/1800+5,3)*70,ws=.85+.5*vn(x/3000+61,z/3000+61);
+const Hcanyon=(x,z)=>{const raw=170+fbm(x/4500+5,z/4500+5,3)*620+fbm(x/1100+9,z/1100+9,2)*60,tk=raw/95,ti=Math.floor(tk),top=(ti+smo(.72,.96,tk-ti))*95+fbm(x/700+3,z/700+3,2)*12,ws=.85+.5*vn(x/3000+61,z/3000+61);
   const c1=Math.abs(fbm(x/2600+211,z/2600+211,3)-.5),c2=Math.abs(fbm(x/1700+377,z/1700+377,3)-.5)*1.35,d=Math.min(c1,c2)/ws;   // two canyon networks
   const bas=smo(.57,.63,fbm(x/4200+17,z/4200+17,2)),butte=smo(.61,.635,fbm(x/650+5,z/650+5,3)),plat=top*(1-bas)+(40+fbm(x/700,z/700,3)*30)*bas;
   let h=bas>0?Math.max(plat,butte*bas*top+(1-bas)*top):plat;   // basins: low ground with buttes rising back to the plateau
@@ -187,9 +188,9 @@ const MAPS={
     rk:RK,rockFrom:140,snow:1e9,treeLo:4,treeHi:120,alp:null,deep:false,woods:(x,z)=>vn(x/450+33,z/450+33)>.74?.55:0,kind:()=>1,
     townP:1,sprawl:true,siteP:.35,flatRoofs:true,fields:null,town:[3,120],roadHi:120,siteHi:160,cloud:-.05,rain:.6,storm:0,fog:0xc9ced3,sky:0xd6dde6,gnd:0x5f6658,
     walls:[0xb8bcc0,0x9aa4ae,0xd0ccc4,0x8a929a,0xc8c0b0,0x7f8a96],roofs:[0x6a6d70,0x5a5d60,0x7a7c7e,0x4f5458],roofK:.1},
-  canyon:{name:'Canyon',H:Hcanyon,stops:cb=>ST([[0,0x3a7a8a],[1.5,0xb89a6a],[6,cb?0xd2f0b0:0x6a8a48],[26,0xc49a68],[60,0xb0603a],[130,0xc4743e],[200,0x9a4a30],[270,0xc88a54],[330,0xd8b080],[390,cb?0xe0e8c0:0xb8a878]]),
-    rk:[C(0xa0522d),C(0xb8683a),C(0x8a4028),C(0xc47a48),C(0xd09060)],rockFrom:1e9,snow:1e9,treeLo:2,treeHi:430,alp:null,deep:false,
-    townP:.3,townTries:6,woods:(x,z)=>Hcanyon(x,z)<45?.4:vn(x/600+70,z/600+70)>.6?.1:0,kind:()=>1,fields:[4,36],town:[8,430],roadHi:430,siteHi:440,cloud:-.2,rain:.2,storm:-.1,fog:0xead2b4,sky:0xf4dcc0,gnd:0x8a5a3a,
+  canyon:{name:'Canyon',H:Hcanyon,stops:cb=>ST([[0,0x3a7a8a],[1.5,0xb89a6a],[6,cb?0xd2f0b0:0x6a8a48],[26,0xc49a68],[60,0xb0603a],[130,0xc4743e],[200,0x9a4a30],[270,0xc88a54],[340,0xd8b080],[420,0xb86a40],[500,0xd49a62],[580,0xa85a38],[660,0xd8b080],[760,cb?0xe0e8c0:0xb8a878]]),
+    rk:[C(0xa0522d),C(0xb8683a),C(0x8a4028),C(0xc47a48),C(0xd09060)],rockFrom:1e9,snow:1e9,treeLo:2,treeHi:820,alp:null,deep:false,
+    townP:.3,townTries:6,woods:(x,z)=>Hcanyon(x,z)<45?.4:vn(x/600+70,z/600+70)>.6?.1:0,kind:()=>1,fields:[4,36],town:[8,800],roadHi:800,siteHi:820,cloud:-.2,rain:.2,storm:-.1,fog:0xead2b4,sky:0xf4dcc0,gnd:0x8a5a3a,
     walls:[0xc89a6a,0xb8845a,0xd8b088,0xa8744a,0xe0c098],roofs:[0x8a5a3a,0x9a6a40,0x6a4a30,0xb07a4a],roofK:.15},
   fiji:{name:'Island mountains',short:'Isl. mountains',H:Hfiji,sea:fijiSea,stops:cb=>ST([[0,0x1d5a92],[1.2,0xf0e4c0],[4,0xe6d6a8],[7,cb?0xd2f7b8:0x6cac4a],[40,cb?0xc8f0ac:0x4a9a3c],[250,cb?0xb8e6a0:0x2f7c30],[650,cb?0xaedc98:0x2a6a30],[900,0x4f6150],[1100,0x5c6259]]),
     rk:[C(0x4f5148),C(0x5a5a50),C(0x3e403a),C(0x625a4c),C(0x6a6a60)],rockFrom:900,snow:1e9,treeLo:2,treeHi:950,alp:null,deep:false,
