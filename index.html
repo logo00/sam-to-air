@@ -887,9 +887,9 @@ const ROLL_STAB={fokker:-.05,me262:.1,p51:.15,zero:.2,f4:.05,b17:.3,tmoth:.1,au2
 const MENU_CRAFT=['f22','harrier','f117','f18','a10','au23','sr71','f4','mig21','f82','me262','p51','zero','b17','spit','stuka','tmoth','fokker','camel','wright'];   // newest to oldest
 const built={};let craft,craftId,cur;const muzzleIdx=[0,0],gunAccs=[0,0],lastGunSnd=[0,0],ammo=[Infinity,Infinity];
 // Difficulty: mode 0 = Fun mode (nothing shoots back), 1 = Hard (SAMs, AA guns, hull damage, flares), 2 = Expert (Hard + limited ammo),
-// 3 = Easy (Hard, but everything fires half as often and hits do half damage; a missile hit costs hull instead of killing you).
+// 3 = Easy (Hard, but everything fires half as often and hits do an eighth of the damage; a missile hit costs 25% of the hull instead of killing you).
 // (Easy is 3, not 1, so the leaderboard's saved difficulty numbers keep their meaning.)
-const fireGap=()=>mode===3?2:1,dmgK=()=>mode===3?.25:1;
+const fireGap=()=>mode===3?2:1,dmgK=()=>mode===3?.125:1;   // Easy: hits do an eighth of the damage
 // Easy also has at most 3 enemy fighters (and 1 helicopter), only one of which hunts you at a time (the rest patrol unless
 // you hit them), and enemy aircraft only open fire within 400 m, in half-second bursts.
 let easyHunter=null;
@@ -1553,7 +1553,7 @@ function updateThreats(dt){
     let boomHere=u.t<0||m.position.y<H(m.position.x,m.position.z);
     if(u.tgt&&u.tgt!==plane&&m.position.distanceTo(u.tgt.position)<12)boomHere=true;
     if(!dead&&u.tgt===plane&&m.position.distanceTo(plane.position)<10){boomHere=true;explode(m.position,40,MISSILE_BOOM);
-      if(mode===3&&hull>50){hull-=50;if(u.src)u.src.userData.hitMe=true;msg('MISSILE HIT: HULL '+hull+'%');noiseHit(.4,.5,1200,300,'lowpass')}else{hull=0;crash('SHOT DOWN')}}
+      if(mode===3&&hull>25){hull-=25;if(u.src)u.src.userData.hitMe=true;msg('MISSILE HIT: HULL '+Math.round(hull)+'%');noiseHit(.4,.5,1200,300,'lowpass')}else{hull=0;crash('SHOT DOWN')}}
     else if(boomHere)explode(m.position,40,MISSILE_BOOM);
     if(boomHere){scene.remove(m);missiles.splice(i,1)}
   }
