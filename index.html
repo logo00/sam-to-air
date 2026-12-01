@@ -1399,7 +1399,7 @@ function startRaid(tw,ix,iz){const road=roadFor(ix,iz),canAA=craft.guns.length||
   if(kind=='tanks'){const s0=Math.min(road.len-5,650);for(let k=0;k<2;k++)raid.units.push(makeVehicle('tank',road,Math.min(road.len,s0+k*22),-1,raid));raid.limit=s0/7+45}
   else{const ty=kind=='heli'?AIRTYPES.heli:AIRTYPES[airEra()],an=Math.random()*Math.PI*2,x=tw.cx+Math.cos(an)*2300,z=tw.cz+Math.sin(an)*2300;
     const g=new T.Group();ty.make(g);g.position.set(x,ty.heli?H(x,z)+80:Math.max(H(x,z),H(tw.cx,tw.cz))+400,z);
-    const h=Math.atan2(tw.cz-z,tw.cx-x);Object.assign(g.userData,{ty,air:true,hp:ty.hp,v:new V(Math.cos(h),0,Math.sin(h)).multiplyScalar(ty.spd),wp:null,burst:0,cd:2,shotAcc:0,puff:0,raid,raidPh:Math.random()*6.3});
+    const h=Math.atan2(tw.cz-z,tw.cx-x);Object.assign(g.userData,{ty,air:true,hp:ty.hp,v:new V(Math.cos(h),0,Math.sin(h)).multiplyScalar(airSpd(ty)),wp:null,burst:0,cd:2,shotAcc:0,puff:0,raid,raidPh:Math.random()*6.3});
     g.traverse(o=>o.castShadow=true);scene.add(g);airs.push(g);raid.units.push(g);raid.limit=2300/ty.spd+60}
   msg('FRIENDLY VILLAGE UNDER ATTACK!\nDESTROY THE RAIDERS FOR 3x POINTS');tone(660,.25,.15,'square');tone(520,.25,.15,'square',.3);tone(660,.25,.15,'square',.6)}
 let inZone=false,zoneT=0;
@@ -1527,6 +1527,9 @@ function crash(why,ufoExit){
     if(canContinue())lbShow({cont:true,final,left:10});else{runsSinceAd++;lbOpenBoard(final)}},1000+wait);   // the run is over (app: offer a rewarded ad to continue first): initials if it made the top 10, else just the board
   missiles.forEach(o=>{o.userData.tgt=null;o.userData.t=Math.min(o.userData.t,.6)});
 }
+// SAM reach grows with your height: flying high doesn't take you out of range (real SAMs reach far higher than this
+// game flies). The way to hide from them is to fly very low, under the radar (below 50 m), or to be stealthy.
+const samR=tg=>(tg.userData.range+Math.max(0,curAlt-250))*(craft.stealth||1);
 function launch(site){
   const m=new T.Mesh(msGeo,msMat);m.add(new T.Mesh(msTip,msTipMat));m.position.copy(site.position).y+=10;
   m.userData={v:new V(0,110,0),t:14,fuel:8+Math.random()*3,minD:1e9,tgt:plane,puff:0,src:site};scene.add(m);missiles.push(m);
@@ -1558,7 +1561,7 @@ function updateThreats(dt){
     const P=plane.position,f=new V(0,0,-1).applyQuaternion(plane.quaternion);
     for(const tg of targets){if(!tg.userData.ty.sam)continue;tg.userData.cd-=dt;
       const to=tg.position.clone().sub(P),d=to.length();
-      if(samTarget()&&tg.userData.cd<=0&&d<tg.userData.range*(craft.stealth||1)&&curAlt>=LOW_RADAR&&missiles.length<2&&to.normalize().dot(f)>.82&&irClear(tmpIR2.copy(tg.position).setY(tg.position.y+8),P,tg.userData.range*(craft.stealth||1))){launch(tg);tg.userData.cd=(7+Math.random()*4)*fireGap()}}
+      if(samTarget()&&tg.userData.cd<=0&&d<samR(tg)&&curAlt>=LOW_RADAR&&missiles.length<2&&to.normalize().dot(f)>.82&&irClear(tmpIR2.copy(tg.position).setY(tg.position.y+8),P,samR(tg))){launch(tg);tg.userData.cd=(7+Math.random()*4)*fireGap()}}
     // AA guns track you all the time, but only open fire when you are within eyesight: under AA_RANGE,
     // nothing (hills, mountains) between you and the gun, and in front of you
     // (within about 50 degrees of the nose, under 1700 m away): 1.2s bursts, 10 rounds/s, then 4-6s pause
@@ -1650,6 +1653,11 @@ function takePhoto(){if(dead||photoCd>0)return;photoCd=3;
     if(lineOfSight(ap,P)&&irClear(P,ap,99999))got.push(tg)}
   got.sort((a,b)=>a.position.distanceTo(P)-b.position.distanceTo(P));got.length=Math.min(got.length,2);   // at most the 2 nearest per photo
   if(got.length)kill(got,got[0].position,'photo');else msg('PHOTO: NOTHING NEW IN SHOT')}
+// Using every weapon pays: a kill with a second kind of weapon (gun, bomb, missile) within 30 s of a kill with
+// another starts MIXED WEAPONS (+0.5x for 20 s); all three within 30 s gives ALL WEAPONS (+1x for 20 s).
+const lastBy={};
+function mixedWeapons(w){lastBy[w]=gameMs;const n=['gun','bomb','missile'].filter(k=>gameMs-(lastBy[k]??-1e9)<30000).length,has=nm=>bonuses.some(b=>b.name===nm&&b.until>gameMs);
+  if(n>=3&&!has('ALL WEAPONS'))addBonus('ALL WEAPONS',1,20);else if(n===2&&!has('MIXED WEAPONS')&&!has('ALL WEAPONS'))addBonus('MIXED WEAPONS',.5,20)}
 function kill(hits,pos,src){const lines=[];let gain=0;
   const civ=src==='photo'?[]:hits.filter(tg=>tg.userData.ty.civ);hits=hits.filter(tg=>!tg.userData.ty.civ);
   const destroy=tg=>{if(src==='photo'){tg.userData.photo=true;tg.userData.mk.visible=false;return}if(tg.userData.air){downAir(tg);return}
@@ -1664,10 +1672,11 @@ function kill(hits,pos,src){const lines=[];let gain=0;
     if(src!=='photo'){if(d>1500)addBonus('SNIPER SHOT',1,15);else if(d>800)addBonus('LONG SHOT',.5,15)}   // (a spy camera always works from afar)
     if(!dead&&upY<-.3)addBonus('UPSIDE DOWN',1,15);
     if(!dead&&curAlt<30)addBonus('LOW PASS',.5,10);
-    for(const tg of hits){mult=gameMs-lastKill<COMBO?Math.min(8,mult+1):1;lastKill=gameMs;
+    for(const tg of hits){mult=gameMs-lastKill<COMBO?Math.min(src==='bomb'?3:8,mult+1):1;lastKill=gameMs;
       const rv=tg.userData.hitMe?2:1,m=mult*(1+bonusSum())*rv,g=Math.round(pts(tg)*m);gain+=g;   // revenge: an enemy that hit you is worth double
       lines.unshift(`+${g}  (${pts(tg)} x${+m.toFixed(2)})${rv>1?'  REVENGE x2':''}${tg.userData.raid?'  RAIDER x3':''}${src==='photo'?'  PHOTO: '+tg.userData.ty.name:''}`);sndScore(mult);destroy(tg)}
   }
+  if(hits.length&&src!=='photo'&&src!=='nuke')mixedWeapons(src==='bomb'||src==='missile'?src:'gun');
   score+=gain;if(hits.length)msg(lines.join('\n'));if(hits.length&&src!=='photo')rankUp(10*hits.length);
   if(src==='nuke'){civ.forEach(destroy);return civ.length}
   for(const tg of civ){destroy(tg);civPenalty(tg.userData.ty.name)}   // civilians: points off
@@ -1840,7 +1849,7 @@ const bombsReady=()=>bombSt.filter(s=>s.ok).length;
 const bombStep=(v,ty,h)=>{const s=v.length();v.y-=G*h;v.multiplyScalar(1-G*s/(ty.vt*ty.vt)*h)};   // drag = G at terminal velocity
 function dropBomb(){if(!dead&&craftId==='sr71'){msg(SR71_WHY);return}if(dead||bombCd>0||!craft.bombs.length)return;const i=bombSt.findIndex(s=>s.ok);
   if(i<0){msg(BOMB[craft.bombs[0][0]].nuke?'NO NUKE LEFT: FLY THROUGH A GOLDEN HOOP TO REARM':mode===2?'BOMBS RELOADING (OR FLY THROUGH A HOOP)':'BOMBS RELOADING');return}
-  bombCd=.25;bombSt[i].ok=0;bombSt[i].t=mode===2?BOMB_REGEN_EXPERT:BOMB_REGEN;const ty=BOMB[craft.bombs[i][0]],rm=cur.rackMeshes[i];
+  bombCd=.25;bombSt[i].ok=0;const ty=BOMB[craft.bombs[i][0]];bombSt[i].t=(mode===2?BOMB_REGEN_EXPERT:BOMB_REGEN)*(ty.R/40)**1.5;const rm=cur.rackMeshes[i];
   plane.updateMatrixWorld();const b=makeBomb(ty);rm.getWorldPosition(b.position);b.quaternion.copy(plane.quaternion);rm.visible=false;
   b.userData={v:vel.clone().addScaledVector(new V(0,-1,0).applyQuaternion(plane.quaternion),2),ty,t:ty.nuke?300:60};if(ty.nuke){b.add(makeChute());msg('NUKE AWAY!\nGET MORE THAN 2 KM CLEAR BEFORE IT HITS')}   // pushed 2 m/s clear of the rack
   scene.add(b);bombs.push(b);noiseHit(.12,.4,500,90,'lowpass');tone(70,.12,.3,'sine')}   // release thunk
@@ -1849,7 +1858,7 @@ function detonate(p,ty){if(ty.nuke){nukeBlast(p,true);return}const R=ty.R,water=
   explode(p,R*.9,water?0xe8f4ff:0xff7722,true);const sm=explode(p.clone().setY(p.y+R*.3),R*.6,water?0xffffff:0x6b625a,true);sm.material.opacity=.7;
   bombBoom(p,R);
   const hits=targets.filter(tg=>Math.hypot(tg.position.x-p.x,tg.position.z-p.z)<R+tg.userData.rad&&Math.abs(tg.position.y-p.y)<R+tg.userData.ty.ht);
-  if(hits.length)kill(hits,p);
+  if(hits.length)kill(hits,p,'bomb');
   for(const g of rivals()){const d=g.position.distanceTo(p);if(d<R*1.4)mpSend('hit',{to:g.userData.id,f:MP.id,n:lastIni,d:Math.round(20*(1-d/(R*1.4))*10)/10})}   // combat: a rival flying low through the blast
   const ix=Math.floor(p.x/TILE),iz=Math.floor(p.z/TILE);let flat=0;   // buildings in the blast are flattened (and cost points)
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const t=tiles.get((ix+dx)+','+(iz+dz));if(!t||!t.bld||!t.townMeshes)continue;
@@ -1909,7 +1918,7 @@ const fade=t>110?Math.max(0,1-(t-110)/40):1;n.cm.opacity=Math.min(1,t/1.5)*fade;
             if(hull<=0){hull=0;if(!n.mine)mpSend('downed',{to:n.owner.id,n:lastIni});crash(n.mine?'CAUGHT IN YOUR OWN NUCLEAR BLAST':'NUKED BY '+by)}}}}}
     if(t>150){scene.remove(n.g);n.g.traverse(o=>{if(o.material)o.material.dispose()});n.ring.geometry.dispose();nukes.splice(i,1)}}}
 function updateBombs(dt){bombCd-=dt;
-  if(!dead)bombSt.forEach((s,i)=>{if(!s.ok&&!BOMB[craft.bombs[i][0]].nuke&&(s.t-=dt)<=0){s.ok=1;cur.rackMeshes[i].visible=!craft.internal}});
+  if(!dead){const i=bombSt.findIndex((s,j)=>!s.ok&&!BOMB[craft.bombs[j][0]].nuke);if(i>=0){const s=bombSt[i];if((s.t-=dt)<=0){s.ok=1;cur.rackMeshes[i].visible=!craft.internal}}}   // bombs come back one at a time (a big rack is a big first salvo, not more bombs per minute)
   for(let i=bombs.length-1;i>=0;i--){const b=bombs[i],u=b.userData;u.t-=dt;let hit=false;
     const ns=Math.max(1,Math.ceil(u.v.length()*dt/4));   // steps of at most 4 m, like bullets
     for(let s=0;s<ns&&!hit;s++){bombStep(u.v,u.ty,dt/ns);b.position.addScaledVector(u.v,dt/ns);
@@ -1962,7 +1971,7 @@ function spawnAir(){if(dead)return;const P0=plane.position;
   const sq=size>1?{lead:null,t:20+Math.random()*25,broken:false}:null,fw=new V(Math.cos(h),0,Math.sin(h)),rt=new V(-fw.z,0,fw.x);
   for(let k=0;k<size;k++){const slot=k?{b:45*Math.ceil(k/2),s:(k%2?-1:1)*40*Math.ceil(k/2),u:(k>2?8:0)}:null;   // a V: wingmen 45 m back and 40 m out per step
     const g=new T.Group();ty.make(g);g.position.set(x,y0,z);if(slot)g.position.addScaledVector(fw,-slot.b).addScaledVector(rt,slot.s).y+=slot.u;
-    Object.assign(g.userData,{ty,air:true,hp:ty.hp,v:fw.clone().multiplyScalar(ty.spd),wp:null,burst:0,cd:2,shotAcc:0,puff:0,sq,slot});   // (keeps the rotor set by make)
+    Object.assign(g.userData,{ty,air:true,hp:ty.hp,v:fw.clone().multiplyScalar(airSpd(ty)),wp:null,burst:0,cd:2,shotAcc:0,puff:0,sq,slot});   // (keeps the rotor set by make)
     if(sq&&!k)sq.lead=g;g.traverse(o=>o.castShadow=true);scene.add(g);airs.push(g)}}
 // A squadron flies in formation until it breaks: the leader spots you (Easy and up), one of them is hit or the leader is
 // lost, or its patrol time runs out. Then they split up and each fights on its own.
@@ -1984,6 +1993,9 @@ function downAir(a){const u=a.userData;u.down=true;explode(a.position,u.ty.zep?5
   const all=[];a.traverse(o=>{if(o.isMesh&&o.visible&&o!==u.mk)all.push(o)});all.sort(()=>Math.random()-.5);const ms=all.slice(0,Math.max(2,Math.round(all.length*.35)));breakMeshes(ms,a.position.clone(),u.v,u.ty.zep?12:20);ms.forEach(m=>m.visible=false)}   // pieces tear off; the rest falls burning
 // Stealth: radar can't find you, so AA guns open up only once they can see you, and fighters spot you nearer (by eye)
 const seenK=()=>craft.seen||(craft.stealth?Math.max(.45,craft.stealth):1);
+// Enemy fighters are quicker when you are: up to 80% of your top speed (and at most 1.7x their own), so a fast bomber
+// can't simply outrun them all. Helicopters and zeppelins stay slow.
+const airSpd=ty=>ty.heli||ty.zep?ty.spd:Math.max(ty.spd,Math.min(ty.spd*1.7,.8*VMAX_KT/KT));
 function updateAir(dt){const P=plane.position;
   for(let i=airs.length-1;i>=0;i--){const a=airs[i],u=a.userData,ty=u.ty;
     if(u.down){   // going down in flames
