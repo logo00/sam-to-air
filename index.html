@@ -26,7 +26,10 @@ const scene=new T.Scene();scene.fog=new T.Fog(0xd9e3ed,600,3000);
 const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,1,6000);
 const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.prepend(r.domElement);   // first in the page, so the HUD and menus always draw over it (even with the death fade's filter on)
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
-onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)};
+let vwW=innerWidth,vwH=innerHeight;
+function fitView(){const w=innerWidth,h=innerHeight;if(w===vwW&&h===vwH)return;vwW=w;vwH=h;cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h)}
+// iPhones can report the old size when the resize/rotate event fires, so the size is also checked every frame (fitView in the loop)
+onresize=fitView;addEventListener('orientationchange',()=>{fitView();setTimeout(fitView,300);setTimeout(fitView,1000)});
 const dl=new T.DirectionalLight(0xfff2dd,1.4);dl.position.copy(SUN);
 const hemi=new T.HemisphereLight(0xcfe3ff,0x445533,.9);scene.add(hemi,dl,dl.target);
 // Shadows: the sun's shadow box (800 x 800 m) follows the plane each frame
@@ -2406,6 +2409,7 @@ document.getElementById('bN').onclick=()=>{initAudio();reset(0)};document.getEle
 
 const fpsEl=document.getElementById('fps');let fpsN=0,fpsT0=0;   // frame rate counter (bottom, right of centre), updated twice a second
 (function loop(t){
+  fitView();
   fpsN++;if(t-fpsT0>=500){fpsEl.textContent=Math.round(fpsN*1000/(t-fpsT0))+' FPS';fpsN=0;fpsT0=t}
   if(paused){const pdt=Math.min((t-last)/1000,.05);last=t;mpTick(pdt);mpUpdate(pdt);r.render(scene,cam);requestAnimationFrame(loop);return}   // paused: the world stands still (but co-op keeps telling the others, and shows them)
   const dt=Math.min((t-last)/1000,.05);last=t;
