@@ -950,7 +950,7 @@ function menuNav(kk){const bs=menuBtns();if(!bs.length)return false;let c=docume
     t=row.reduce((p,b)=>Math.abs(R(b).x-rc.x)<Math.abs(R(p).x-rc.x)?b:p)}
   if(t){t.focus({preventScroll:true});if(t.dataset.c)setCraft(t.dataset.c)}return true}
 function setCraft(id){
-  if(!CRAFT[id])id='a10';const c=CRAFT[id];craft=c;craftId=id;document.querySelectorAll('#touch [data-a=flare]').forEach(b=>b.hidden=!samTarget());   // no flares before the missile age
+  if(!CRAFT[id])id='a10';const c=CRAFT[id];craft=c;craftId=id;document.querySelectorAll('#touch [data-a=flare]').forEach(b=>b.hidden=!hasFlares());   // no flares before the missile age
   if(cur)plane.remove(cur.g);cur=built[id]||(built[id]=addRack(c.build(),c));cur.g.traverse(o=>o.castShadow=true);plane.add(cur.g);
   STALL_KT=c.stall;FLAP_STALL_KT=c.flapStall;VMAX_KT=c.vmax;VNE_KT=c.vne;THRUST=c.thrust;GMAX=c.gmax;
   CD=THRUST/(VMAX_KT/KT)**2;LIFTK=120/STALL_KT;BSPD=c.guns.length?c.guns[0].bspd:3000;armBombs();if(!c.flaps)flapOn=0;if(!c.brakes)brkOn=0;
@@ -1495,7 +1495,7 @@ function throwFlares(pos,v){const made=[];
     scene.add(f);flares.push(f);made.push(f)}
   noiseHit(.4,.25*Math.min(1,600/Math.max(1,cam.position.distanceTo(pos))),4000,1500,'highpass');return made}
 function dropFlares(){
-  if(!mode||!samTarget()||flareCd>0)return;if(flaresLeft<=0){msg('FLARES RELOADING');return}flaresLeft--;flareCd=1;
+  if(craftId==='sr71'){msg(SR71_WHY);return}if(!mode||!samTarget()||flareCd>0)return;if(flaresLeft<=0){msg('FLARES RELOADING');return}flaresLeft--;flareCd=1;
   const made=throwFlares(plane.position,vel);if(combat)mpSend('flare',{f:MP.id});
   // Each missile chasing you goes for a flare. Fired too early (missile still over FLARE_EARLY away), the seeker sees the
   // flare fall away from you and re-locks about a second later, if you are still in front of it.
@@ -1505,6 +1505,8 @@ function dropFlares(){
 }
 // SAM sites only fire at the jets: there were no guided missiles in the Spitfire's, the Camel's or the Wright
 // Flyer's day, and the UFO is too strange a target. AA guns fire at everything.
+const hasFlares=()=>samTarget()&&craftId!=='sr71';   // the SR-71 had no flares: it simply outran missiles
+const SR71_WHY='THE SR-71 HAD NO WEAPONS OR FLARES:\nA SPY PLANE, IT JUST OUTRAN EVERYTHING';
 const samTarget=()=>!['spit','camel','wright','f82','ufo','fokker','tmoth','b17','stuka','p51','zero','me262'].includes(craftId);   // planes from the missile age only (no SAMs or flares in the world wars)
 function updateThreats(dt){
   flareCd-=dt;
@@ -1726,7 +1728,7 @@ function addRack(c,cr){const rk=new T.Group();rk.scale.setScalar(1/c.g.scale.x);
 function armBombs(){if(!craft||!cur)return;bombSt=craft.bombs.map(()=>({ok:1,t:0}));cur.rackMeshes.forEach(m=>m.visible=!craft.internal);armMsl()}
 const bombsReady=()=>bombSt.filter(s=>s.ok).length;
 const bombStep=(v,ty,h)=>{const s=v.length();v.y-=G*h;v.multiplyScalar(1-G*s/(ty.vt*ty.vt)*h)};   // drag = G at terminal velocity
-function dropBomb(){if(dead||bombCd>0||!craft.bombs.length)return;const i=bombSt.findIndex(s=>s.ok);
+function dropBomb(){if(!dead&&craftId==='sr71'){msg(SR71_WHY);return}if(dead||bombCd>0||!craft.bombs.length)return;const i=bombSt.findIndex(s=>s.ok);
   if(i<0){msg(mode===2?'BOMBS RELOADING (OR FLY THROUGH A HOOP)':'BOMBS RELOADING');return}
   bombCd=.25;bombSt[i].ok=0;bombSt[i].t=mode===2?BOMB_REGEN_EXPERT:BOMB_REGEN;const ty=BOMB[craft.bombs[i][0]],rm=cur.rackMeshes[i];
   plane.updateMatrixWorld();const b=makeBomb(ty);rm.getWorldPosition(b.position);b.quaternion.copy(plane.quaternion);rm.visible=false;
@@ -1961,7 +1963,7 @@ function updateSeeker(dt){mslCd-=dt;
   if(lockTgt)lockT=Math.min(LOCK_TIME,lockT+dt);
   seekTone(lockTgt?(lockT>=LOCK_TIME?2:1):0)}
 const locked=()=>lockTgt&&lockT>=LOCK_TIME;
-function fireMissile(){if(dead||!craft.msl||mslCd>0)return;const i=mslSt.findIndex(s=>s.ok);
+function fireMissile(){if(!dead&&craftId==='sr71'){msg(SR71_WHY);return}if(dead||!craft.msl||mslCd>0)return;const i=mslSt.findIndex(s=>s.ok);
   if(i<0){msg('MISSILES RELOADING');return}const lk=locked();   // without a lock it still fires, straight ahead and unguided
   mslCd=.4;mslSt[i].ok=0;
   plane.updateMatrixWorld();const m=makeAim(),rm=cur.mslMeshes[i];rm.getWorldPosition(m.position);m.quaternion.copy(plane.quaternion);rm.visible=false;
@@ -2115,7 +2117,7 @@ function pvpHit(p){if(!combat||!p||p.to!==MP.id||dead||paused||mpGrace>0)return;
   hull-=d*PVP_K*dmgK();beep(1600,.08,.12);noiseHit(.15,.25,3000,800,'bandpass');explode(plane.position,4,AA_HIT,true);
   if(hull<=0){hull=0;mpSend('downed',{to:String(p.f||''),n:lastIni});crash('SHOT DOWN BY '+peerIni(String(p.n)))}}
 function pvpDowned(p){if(!combat||!p||p.to!==MP.id)return;const g=noPts()?0:PVP_PTS;score+=g;rankUp(10);msg(`+${g}  YOU SHOT DOWN ${peerIni(String(p.n))}!`);sndScore(3)}
-function pvpWarn(p){if(!combat||!p||p.to!==MP.id||dead)return;msg('MISSILE FROM '+peerIni(String(p.n))+'!\n'+(samTarget()?'TURN HARD OR FLARE (R)':'TURN HARD!'));beep(1200,.3,.15)}
+function pvpWarn(p){if(!combat||!p||p.to!==MP.id||dead)return;msg('MISSILE FROM '+peerIni(String(p.n))+'!\n'+(hasFlares()?'TURN HARD OR FLARE (R)':'TURN HARD!'));beep(1200,.3,.15)}
 function pvpFlare(p){if(!combat||!p)return;const pe=MP.peers.get(String(p.f));if(!pe||!pe.g)return;   // a rival threw flares: each of our missiles chasing them within 900 m is decoyed 6 times in 10
   for(const m of pmissiles){const u=m.userData;if(u.tgt===pe.g&&m.position.distanceTo(pe.g.position)<900&&!u.rivalFlare){u.rivalFlare=true;if(Math.random()<.6){u.tgt=null;msg('RIVAL FLARES: MISSILE DECOYED')}}}}
 function mpSend(ev,p){if(MP.ch)MP.ch.send({type:'broadcast',event:ev,payload:p}).catch(()=>{})}
@@ -2531,7 +2533,7 @@ const fpsEl=document.getElementById('fps');let fpsN=0,fpsT0=0;   // frame rate c
       if(wtxt)beep(880,.15,.06)}
     // HUD: line 1 = flying, line 2 = status (only what applies right now)
     const st=[brk>.5&&'SPEED BRAKES',spd>VNE&&'OVERSPEED',stalled&&'STALL',invT>3&&'ENGINE STARVING',
-      mode&&(mode===2?'EXPERT':mode===3?'EASY':'HARD')+(samTarget()?'  FLARES '+flaresLeft+'/'+flareMax()+(flaresLeft<flareMax()?' +':'')+' (R)':''),mode===2&&craft.guns.length&&'AMMO '+craft.guns.map((g,i)=>g.label+' '+Math.ceil(ammo[i])).join(' / '),bombSt.length&&'BOMBS '+bombsReady()+'/'+bombSt.length+' (G)',craft.msl&&craft.msl.label+' '+mslReady()+'/'+mslSt.length+' (E)'+(locked()?' LOCKED':lockTgt?' LOCKING':''),mode&&alt<LOW_RADAR&&'BELOW RADAR',
+      mode&&(mode===2?'EXPERT':mode===3?'EASY':'HARD')+(hasFlares()?'  FLARES '+flaresLeft+'/'+flareMax()+(flaresLeft<flareMax()?' +':'')+' (R)':''),mode===2&&craft.guns.length&&'AMMO '+craft.guns.map((g,i)=>g.label+' '+Math.ceil(ammo[i])).join(' / '),bombSt.length&&'BOMBS '+bombsReady()+'/'+bombSt.length+' (G)',craft.msl&&craft.msl.label+' '+mslReady()+'/'+mslSt.length+' (E)'+(locked()?' LOCKED':lockTgt?' LOCKING':''),mode&&alt<LOW_RADAR&&'BELOW RADAR',
       mode&&(hull<100||usesFuel()&&fuel<.5)&&nearestHoop&&(usesFuel()&&fuel<.5?'REFUEL HOOP ':'REPAIR HOOP ')+(nearestHoop.m.position.distanceTo(P)/1000).toFixed(1)+' km'].filter(Boolean).join('   ').replace(touchOn?/ \([EGR]\)/g:/$^/,'');   // no key hints on touch screens (keeps the line short)
     hud.textContent=`${craft.name}${craft.ufo?'  TIME '+Math.ceil(ufoLeft)+'s':''}  SPD ${spd*KT|0} KT  ALT ${alt|0} M  THR ${thr*100|0}%  ENG ${spool*100|0}%${craft.flaps?'  '+(craft.vtol?'NOZZLES '+(fl>.5?(thr<HOV_ZONE?'DOWN: HOVER':'DOWN: SPEEDING UP'):'AFT'):'FLAPS '+(fl>.5?'DOWN':'UP')):''}`+(st?'\n'+st:'');
     accS+=((spd-prevSpd)/Math.max(dt,1e-3)-accS)*(1-Math.exp(-3*dt));prevSpd=spd;
@@ -2585,7 +2587,7 @@ updateRain(dt);updateSeeker(dt);updatePMissiles(dt);
       row.r.hidden=!has;row.i.style.width=pc*100+'%';row.r.classList.toggle('part',pc<.999);if(row.b.textContent!==txt)row.b.textContent=txt;
       if(touchOn)touchEl.querySelectorAll(k_=='gun'?'.fire':k_=='bomb'?'[data-a=bomb]':'[data-a=msl]').forEach(b=>{if(pc<.999){b.dataset.rg=1;b.style.setProperty('--p',pc.toFixed(3))}else delete b.dataset.rg})}}
   ammoEl.hidden=!!dead;
-  if(!touchOn){for(const ke of keysEls)ke.hidden=!!dead;if(!dead){const now=performance.now(),na={q:!craft.guns.length&&!craft.camera&&!craft.laser,' ':!craft.guns.length&&!craft.camera&&!craft.laser,e:!craft.msl,r:!mode||!samTarget(),enter:!craft.bombs.length,f:!craft.flaps,b:!craft.brakes,g:!craft.bombs.length};
+  if(!touchOn){for(const ke of keysEls)ke.hidden=!!dead;if(!dead){const now=performance.now(),na={q:!craft.guns.length&&!craft.camera&&!craft.laser,' ':!craft.guns.length&&!craft.camera&&!craft.laser,e:!craft.msl,r:!mode||!hasFlares(),enter:!craft.bombs.length,f:!craft.flaps,b:!craft.brakes,g:!craft.bombs.length};
     for(const el of keyEls){const kk=el.dataset.k,on=!!k[kk]||now-(keyFlash[kk]||-1e9)<180||keySeen[kk]===0,off=!!na[kk];   // lit while held (taps stay lit briefly); dimmed if it does nothing here
       keySeen[kk]=1;if(el._on!==on){el._on=on;el.classList.toggle('on',on)}if(el._na!==off){el._na=off;el.classList.toggle('na',off)}}}}   // key diagram (desktop)
   {const ie=document.getElementById('i');ie.style.visibility=dead?'hidden':'';}   // help only while flying, never over the menu
