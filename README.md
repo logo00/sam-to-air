@@ -78,6 +78,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 | PgUp PgDn or X Z | Throttle |
 | Q or Space (hold) | Fire |
 | S, G or Enter | Drop a bomb |
+| W | Switch the missile lock to the next target near the nose |
 | E | Fire a heat-seeking missile (A-10, F-22): it homes if LOCKED, otherwise flies straight |
 | P | Pause / resume |
 | Tab (hold) | Look behind |
