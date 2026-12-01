@@ -991,6 +991,7 @@ function menuNav(kk){const bs=menuBtns();if(!bs.length)return false;let c=docume
     t=row.reduce((p,b)=>Math.abs(R(b).x-rc.x)<Math.abs(R(p).x-rc.x)?b:p)}
   if(t){t.focus({preventScroll:true});if(t.dataset.c)setCraft(t.dataset.c)}return true}
 function setCraft(id){
+  if(typeof clearNukes=='function'&&craftId&&craftId!==id)clearNukes();
   if(!CRAFT[id])id='a10';const c=CRAFT[id];craft=c;craftId=id;document.querySelectorAll('#touch [data-a=flare]').forEach(b=>b.hidden=!hasFlares());   // no flares before the missile age
   document.body.classList.toggle('tapes',TAPES.has(id));if(!TAPES.has(id))hdClear();
   if(cur)plane.remove(cur.g);cur=built[id]||(built[id]=addRack(c.build(),c));cur.g.traverse(o=>o.castShadow=true);plane.add(cur.g);
@@ -1006,7 +1007,7 @@ const FLARE_EARLY=900,flareMax=()=>mode===2?6:8,flareRegenT=()=>mode===2?30:3;le
 function reset(m,cont){
   const modeChanged=m!==mode;mode=m;if(!cont&&!(MP.on&&MP.room))deadSites.clear();   // a new run brings the sites back (not when continuing, nor in a co-op room)
   airs.forEach(a=>scene.remove(a));airs.length=0;pmissiles.forEach(m=>scene.remove(m));pmissiles.length=0;lockTgt=null;lockT=0;flaresLeft=flareMax();flareRegen=0;missiles.forEach(o=>scene.remove(o));missiles.length=0;ebullets.forEach(o=>scene.remove(o));ebullets.length=0;
-  hull=100;heat=0;overheat=false;refillAmmo();score=0;mult=1;lastKill=-1e9;bonuses.length=0;rankPts=0;rank=1;runContinued=false;overStress=0;cylLeft=6;semiReload=0;   // a new run (continueRun puts score and rank back)
+  clearNukes();  hull=100;heat=0;overheat=false;refillAmmo();score=0;mult=1;lastKill=-1e9;bonuses.length=0;rankPts=0;rank=1;runContinued=false;overStress=0;cylLeft=6;semiReload=0;   // a new run (continueRun puts score and rank back)
   document.getElementById('hullW').hidden=!mode;fuel=1;document.getElementById('fuelW').hidden=!usesFuel();
   const sp=mpSpawnPoint();if(sp){plane.position.x=sp.x;plane.position.z=sp.z}   // co-op: take off just in front of and below a teammate
   const x=plane.position.x,z=plane.position.z;
@@ -1872,6 +1873,7 @@ function detonate(p,ty){if(ty.nuke){nukeBlast(p,true);return}const R=ty.R,water=
 // When it reaches you: inside 1 km you're killed, out to 2 km you're damaged (less the further out). Co-op players see it
 // too (no harm to them); in Combat it hurts rivals the same way and counts as shooting them down.
 const NUKE_KILL=1000,NUKE_HURT=2000,NUKE_SND=340,nukes=[],puffGeo=new T.IcosahedronGeometry(1,1),chuteGeo=new T.SphereGeometry(2.4,10,5,0,Math.PI*2,0,Math.PI/2);
+function clearNukes(){nukes.forEach(n=>{scene.remove(n.g);n.g.traverse(o=>{if(o.material)o.material.dispose()});n.ring.geometry.dispose()});nukes.length=0;bombs.forEach(b=>scene.remove(b));bombs.length=0;flashEl.style.transition='none';flashEl.style.opacity=0}   // a new run or a new aircraft starts with clean skies
 function makeChute(){const c=new T.Mesh(chuteGeo,new T.MeshLambertMaterial({color:0xe8e2d4,side:T.DoubleSide}));c.rotation.x=Math.PI/2;c.position.z=7;return c}   // trails behind (+z)
 function nukeBlast(p,mine,owner){const gy=groundAt(p.x,p.z),c=new V(p.x,Math.max(gy,p.y),p.z);
   const d=cam.position.distanceTo(c),k=Math.min(1,9000/Math.max(d,1));   // the flash: the whole sky goes white, then fades
