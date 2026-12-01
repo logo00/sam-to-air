@@ -43,7 +43,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 - Revenge: an enemy (plane, AA gun or SAM site) that has hit you is worth double when you destroy it (REVENGE x2, missile kills too).
 - Zeppelins' gondola guns only fire to the sides and downward, never forward, back or up: attack from above, head-on or from behind. From rank 2 a **super zeppelin** can turn up (at most one every 2.5 minutes): 1.7x the size, dark grey, five times the armour (a missile takes off only a quarter), the same side/down guns plus rocket pods. Its unguided rockets burst when they pass within 30 m of you (blast damage up to 45 within 60 m): turn hard or change height. Worth 4,000 points (800 in Fun mode, like any zeppelin, where nothing shoots).
 - Menu music: each time the menu comes up, the opening few seconds of one of 10 public-domain British and American military marches (The British Grenadiers, The Girl I Left Behind Me, Yankee Doodle, Battle Hymn of the Republic, Anchors Aweigh, and Sousa's Stars and Stripes Forever, Liberty Bell, El Capitan, King Cotton and Hands Across the Sea), played like an old PC speaker (one square-wave voice), a random one each time. Melodies from Wikipedia's scores and the Mutopia Project's public-domain Sousa editions.
-- Military targets: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites shoot back in Easy, Hard and Expert; SAMs only fire at the jets, the A-10 and F-22). Plus golden repair hoops.
+- Military targets: small bases, radar installations, AA gun and SAM sites, and rare airstrips (AA and SAM sites shoot back in Easy, Hard and Expert; SAMs only fire at missile-age aircraft, not the WWI and WWII planes or the F-82). Plus golden repair hoops.
 - Each session starts by asking for your 3-letter initials (filled in with your last ones, so it's one tap). They're used on the leaderboard and shown to other co-op players.
 - **Menu chat** (with online co-op on): a 💬 button at the top left of the menu shows how many players are on the menu and the latest message. Tap it (or press T) for quick chat: 8 preset messages such as "Who wants to fly?", "Join me on Desert 1" (your own map and server are filled in), "Ready!" and "Good game!", shown with initials. There's no typing, by design: the game is made for children, so nothing personal can be shared. It disappears once you're flying.
 - Each map's thumbnail on the menu shows a live badge: **✈ 3 FLYING** (yellow) when players are flying in that map right now, or **2 ON MENU** when players on the menu have picked it. The counts are for the mode you're in (co-op or combat). Pick that map to join them.
@@ -72,7 +72,7 @@ It uses three.js (loaded from a CDN) for the 3D graphics and Web Audio for synth
 | E | Fire a heat-seeking missile (A-10, F-22): it homes if LOCKED, otherwise flies straight |
 | P | Pause / resume |
 | Tab (hold) | Look behind |
-| R | Flares (Easy, Hard, Expert): fire them once a missile is under 900 m, or it re-locks |
+| R | Flares (Easy, Hard, Expert; missile-age aircraft only, as there were no SAMs or flares in the world wars): fire them once a missile is under 900 m, or it re-locks |
 | F | Flaps (A-10, Spitfire, F-22) |
 | B | Speed brakes (A-10, F-22) |
 | 1 2 3 4 5 6 then F E H X | On the menu: pick an aircraft, then a difficulty |
